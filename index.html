@@ -2,31 +2,243 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BF Web Prototype — Data Browser</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Brave Frontier — Web Prototype</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
-      padding: 16px;
+      padding: 0;
+      background: #060911;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100%;
     }
-    h2 { margin: 0 0 8px 0; font-size: 20px; }
-    #status {
-      font-size: 13px;
-      color: #94a3b8;
-      margin-bottom: 12px;
-      line-height: 1.4;
-      white-space: pre-wrap;
-      word-break: break-word;
+    body {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #101d3a 0%, #090e1a 45%, #050811 100%);
+      border-left: 1px solid #1e293b;
+      border-right: 1px solid #1e293b;
     }
-    .controls {
-      display: flex;
-      gap: 8px;
+
+    .screen { display: none; min-height: 100vh; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    /* Title Screen */
+    #titleScreen {
+      justify-content: space-between;
+      align-items: center;
+      padding: 76px 24px 44px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 28%, rgba(251, 191, 36, 0.2), transparent 55%),
+        radial-gradient(circle at 50% 68%, rgba(56, 189, 248, 0.14), transparent 55%);
+    }
+    .logo-sub {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: #fcd34d;
+      text-transform: uppercase;
+      font-weight: 800;
       margin-bottom: 10px;
     }
+    .logo-main {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 0.98;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(245, 158, 11, 0.35));
+    }
+    .logo-tag { margin-top: 12px; font-size: 13px; color: #94a3b8; }
+    .tap-start {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #0f172a;
+      border: 2px solid #fef9c3;
+      border-radius: 999px;
+      padding: 14px 42px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.45);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .title-foot { font-size: 11px; color: #64748b; }
+
+    /* Account Setup */
+    #setupScreen { justify-content: center; padding: 24px; }
+    .panel {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid #f59e0b77;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .panel h2 { margin: 0 0 6px; font-size: 20px; color: #fde68a; text-align: center; }
+    .panel p { margin: 0 0 16px; font-size: 13px; color: #94a3b8; text-align: center; line-height: 1.4; }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+    .text-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #080d18;
+      color: #f8fafc;
+      font-size: 15px;
+      margin-bottom: 16px;
+    }
+    .starter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .starter-card {
+      background: #080d18;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .starter-card.selected {
+      border-color: #facc15;
+      background: #172238;
+    }
+    .starter-name { font-weight: 800; font-size: 14px; }
+    .starter-el { font-size: 11px; margin-top: 3px; text-transform: uppercase; font-weight: 700; }
+    .el-fire { color: #f87171; }
+    .el-water { color: #38bdf8; }
+    .el-earth { color: #4ade80; }
+    .el-thunder { color: #facc15; }
+    .primary-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #f8fafc;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Main Game Shell */
+    #appScreen { padding-bottom: 74px; }
+    .top-hud {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8, 12, 22, 0.96);
+      border-bottom: 1px solid #334155;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-name { font-size: 14px; font-weight: 800; color: #fef08a; }
+    .hud-sub { font-size: 11px; color: #94a3b8; }
+    .hud-res { display: flex; gap: 8px; font-size: 11px; font-weight: 700; }
+    .res-pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .content { padding: 14px; flex: 1; }
+
+    /* Classic BF Home Layout */
+    .party-stage {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid #f59e0b66;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #fde68a;
+      font-weight: 700;
+    }
+    .squad-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .slot-box {
+      background: #080d18;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-align: center;
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slot-box.leader { border-color: #facc15; }
+    .slot-tag { font-size: 9px; text-transform: uppercase; color: #fbbf24; font-weight: 800; }
+    .slot-unit { font-size: 11px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .slot-empty { font-size: 10px; color: #475569; }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-tile {
+      background: linear-gradient(160deg, #1e293b 0%, #111827 100%);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      color: #f8fafc;
+      cursor: pointer;
+    }
+    .mode-tile.featured {
+      border-color: #f59e0b88;
+      background: linear-gradient(160deg, #292524 0%, #0f172a 100%);
+    }
+    .mode-ico { font-size: 20px; margin-bottom: 4px; }
+    .mode-title { font-size: 14px; font-weight: 800; color: #fef08a; }
+    .mode-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    /* Data Browser */
+    #status { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+    .controls { display: flex; gap: 8px; margin-bottom: 10px; }
     input[type="search"] {
       flex: 1;
       padding: 10px 12px;
@@ -34,19 +246,18 @@
       border: 1px solid #334155;
       background: #1e293b;
       color: #f8fafc;
-      font-size: 15px;
+      font-size: 14px;
     }
-    button {
+    .load-btn {
       background: #38bdf8;
       color: #0f172a;
       border: none;
       border-radius: 8px;
       padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 800;
       cursor: pointer;
     }
-    button:disabled { opacity: 0.5; }
     .filters {
       display: flex;
       gap: 6px;
@@ -59,22 +270,14 @@
       color: #cbd5e1;
       border: 1px solid #334155;
       border-radius: 999px;
-      padding: 6px 12px;
+      padding: 5px 11px;
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
     }
-    .chip.active {
-      background: #38bdf8;
-      color: #0f172a;
-      border-color: #38bdf8;
-    }
-    .card-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .chip.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+    .card-list { display: flex; flex-direction: column; gap: 8px; }
     .data-card {
       background: #1e293b;
       border: 1px solid #334155;
@@ -82,23 +285,21 @@
       padding: 12px;
       cursor: pointer;
     }
-    .data-card:active { background: #26354d; }
     .card-title {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-weight: 600;
-      font-size: 15px;
+      font-weight: 700;
+      font-size: 14px;
       gap: 8px;
     }
     .badge {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 10px;
+      font-weight: 800;
       text-transform: uppercase;
       padding: 2px 7px;
       border-radius: 999px;
       background: #334155;
-      color: #f8fafc;
     }
     .badge.fire { background: #991b1b; color: #fecaca; }
     .badge.water { background: #075985; color: #bae6fd; }
@@ -106,11 +307,7 @@
     .badge.thunder { background: #854d0e; color: #fef08a; }
     .badge.light { background: #713f12; color: #fef9c3; }
     .badge.dark { background: #581c87; color: #e9d5ff; }
-    .card-meta {
-      font-size: 12px;
-      color: #94a3b8;
-      margin-top: 4px;
-    }
+    .card-meta { font-size: 12px; color: #94a3b8; margin-top: 3px; }
     .card-details {
       margin-top: 10px;
       padding-top: 10px;
@@ -123,48 +320,24 @@
       border: 1px solid #334155;
       border-radius: 6px;
       padding: 10px;
-      margin-bottom: 10px;
-    }
-    .form-header {
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: #e2e8f0;
-    }
-    .stat-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
       margin-bottom: 8px;
     }
-    .stat-table th, .stat-table td {
-      padding: 4px 6px;
-      text-align: center;
-      border-bottom: 1px solid #1e293b;
-    }
-    .stat-table th { color: #94a3b8; font-weight: 600; }
-    .stat-table td:first-child, .stat-table th:first-child { text-align: left; }
-    .detail-row {
-      font-size: 12px;
-      color: #cbd5e1;
-      margin: 4px 0;
-      line-height: 1.4;
-    }
-    .detail-row strong { color: #f8fafc; }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 6px;
-    }
+    .form-header { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e2e8f0; }
+    .stat-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 6px; }
+    .stat-table th, .stat-table td { padding: 3px 5px; text-align: center; border-bottom: 1px solid #1e293b; }
+    .stat-table th { color: #94a3b8; }
+    .detail-row { font-size: 12px; color: #cbd5e1; margin: 3px 0; }
     .copy-btn {
       background: #334155;
       color: #f8fafc;
+      border: none;
       padding: 6px 10px;
       font-size: 12px;
       border-radius: 6px;
+      cursor: pointer;
     }
     pre.raw-json {
-      margin: 8px 0 0 0;
+      margin: 8px 0 0;
       padding: 8px;
       background: #020617;
       border-radius: 6px;
@@ -175,69 +348,277 @@
       display: none;
     }
     pre.raw-json.show { display: block; }
-    .credits {
-      margin-top: 20px;
-      font-size: 11px;
-      color: #64748b;
-      text-align: center;
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      background: rgba(8, 12, 22, 0.98);
+      border-top: 1px solid #f59e0b55;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
     }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 2px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .nav-btn .ico { font-size: 18px; }
+    .nav-btn.active { color: #fde047; }
   </style>
 </head>
 <body>
-  <h2 id="pageTitle">BF Data Browser</h2>
-  <div id="status">Initializing...</div>
 
-  <div id="bundleTabs" class="filters">
-    <button class="chip active" data-kind="units">Units</button>
-    <button class="chip" data-kind="items">Items</button>
-    <button class="chip" data-kind="spheres">Spheres</button>
-    <button class="chip" data-kind="enemies">Enemies</button>
-    <button class="chip" data-kind="missions">Missions</button>
-  </div>
+  <!-- 1. TITLE SCREEN -->
+  <section id="titleScreen" class="screen active">
+    <div>
+      <div class="logo-sub">Grand Gaia Chronicle</div>
+      <div class="logo-main">BRAVE<br/>FRONTIER</div>
+      <div class="logo-tag">Web Prototype · Data via RebornBF</div>
+    </div>
+    <button id="startBtn" class="tap-start">TAP TO START</button>
+    <div class="title-foot">Fan Prototype · Brave Frontier © Alim/gumi</div>
+  </section>
 
-  <div class="controls">
-    <input id="searchInput" type="search" placeholder="Search name or ID..." disabled />
-    <button id="loadBtn">Load Data</button>
-  </div>
+  <!-- 2. ONE-TIME ACCOUNT SETUP -->
+  <section id="setupScreen" class="screen">
+    <div class="panel">
+      <h2>Create Summoner</h2>
+      <p>Set up your Summoner profile once. It saves locally on this device.</p>
 
-  <div id="elementFilters" class="filters">
-    <button class="chip active" data-element="ALL">All</button>
-    <button class="chip" data-element="fire">Fire</button>
-    <button class="chip" data-element="water">Water</button>
-    <button class="chip" data-element="earth">Earth</button>
-    <button class="chip" data-element="thunder">Thunder</button>
-    <button class="chip" data-element="light">Light</button>
-    <button class="chip" data-element="dark">Dark</button>
-  </div>
+      <label class="field-label" for="summonerNameInput">Summoner Name</label>
+      <input id="summonerNameInput" class="text-input" type="text" maxlength="16" placeholder="e.g. Kira" />
 
-  <div id="cardList" class="card-list"></div>
+      <label class="field-label">Select Starter Unit</label>
+      <div class="starter-grid">
+        <div class="starter-card selected" data-starter="Vargas" data-el="fire">
+          <div class="starter-name">Vargas</div>
+          <div class="starter-el el-fire">Fire</div>
+        </div>
+        <div class="starter-card" data-starter="Selena" data-el="water">
+          <div class="starter-name">Selena</div>
+          <div class="starter-el el-water">Water</div>
+        </div>
+        <div class="starter-card" data-starter="Lance" data-el="earth">
+          <div class="starter-name">Lance</div>
+          <div class="starter-el el-earth">Earth</div>
+        </div>
+        <div class="starter-card" data-starter="Eze" data-el="thunder">
+          <div class="starter-name">Eze</div>
+          <div class="starter-el el-thunder">Thunder</div>
+        </div>
+      </div>
 
-  <div class="credits">
-    Data via Brave Frontier: Reborn (rebornbf.com) · Brave Frontier © Alim/gumi
-  </div>
+      <button id="createAccountBtn" class="primary-btn">Save & Enter Grand Gaia</button>
+    </div>
+  </section>
+
+  <!-- 3. MAIN GAME SHELL -->
+  <section id="appScreen" class="screen">
+    <header class="top-hud">
+      <div>
+        <div class="hud-name" id="hudName">Summoner</div>
+        <div class="hud-sub" id="hudLevel">Lv. 1 · Leader: Vargas</div>
+      </div>
+      <div class="hud-res">
+        <div class="res-pill">⚡ 30/30</div>
+        <div class="res-pill">💎 5</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- HOME VIEW -->
+      <div id="homeView">
+        <div class="party-stage">
+          <div class="stage-top">
+            <span>SQUAD 1</span>
+            <span id="leaderLabel">Leader: Vargas</span>
+          </div>
+          <div class="squad-row">
+            <div class="slot-box leader">
+              <div class="slot-tag">Lead</div>
+              <div class="slot-unit" id="slot1Name">Vargas</div>
+            </div>
+            <div class="slot-box"><div class="slot-empty">Slot 2</div></div>
+            <div class="slot-box"><div class="slot-empty">Slot 3</div></div>
+            <div class="slot-box"><div class="slot-empty">Slot 4</div></div>
+            <div class="slot-box"><div class="slot-empty">Slot 5</div></div>
+          </div>
+        </div>
+
+        <div class="mode-grid">
+          <button class="mode-tile featured" data-jump="missions">
+            <div class="mode-ico">🗺️</div>
+            <div class="mode-title">Quest</div>
+            <div class="mode-desc">Explore regions & missions</div>
+          </button>
+          <button class="mode-tile" data-jump="units">
+            <div class="mode-ico">⚔️</div>
+            <div class="mode-title">Units</div>
+            <div class="mode-desc">Stats, hits & Brave Bursts</div>
+          </button>
+          <button class="mode-tile" data-jump="spheres">
+            <div class="mode-ico">🔮</div>
+            <div class="mode-title">Spheres</div>
+            <div class="mode-desc">Inspect sphere data</div>
+          </button>
+          <button class="mode-tile" data-jump="items">
+            <div class="mode-ico">🧪</div>
+            <div class="mode-title">Items</div>
+            <div class="mode-desc">Browse item records</div>
+          </button>
+        </div>
+
+        <button id="resetProfileBtn" class="reset-btn">Reset Summoner Profile</button>
+      </div>
+
+      <!-- DATA BROWSER VIEW -->
+      <div id="browserView" style="display:none;">
+        <div id="status">Tap Load to fetch data.</div>
+        <div class="controls">
+          <input id="searchInput" type="search" placeholder="Search name or ID..." disabled />
+          <button id="loadBtn" class="load-btn">Load</button>
+        </div>
+        <div id="elementFilters" class="filters">
+          <button class="chip active" data-element="ALL">All</button>
+          <button class="chip" data-element="fire">Fire</button>
+          <button class="chip" data-element="water">Water</button>
+          <button class="chip" data-element="earth">Earth</button>
+          <button class="chip" data-element="thunder">Thunder</button>
+          <button class="chip" data-element="light">Light</button>
+          <button class="chip" data-element="dark">Dark</button>
+        </div>
+        <div id="cardList" class="card-list"></div>
+      </div>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-nav="home"><span class="ico">🏠</span>Home</button>
+      <button class="nav-btn" data-nav="units"><span class="ico">⚔️</span>Units</button>
+      <button class="nav-btn" data-nav="spheres"><span class="ico">🔮</span>Spheres</button>
+      <button class="nav-btn" data-nav="items"><span class="ico">🧪</span>Items</button>
+      <button class="nav-btn" data-nav="missions"><span class="ico">🗺️</span>Quests</button>
+    </nav>
+  </section>
 
   <script>
+    const PROFILE_KEY = "bf_web_profile_v1";
     const MANIFEST_URL = "https://data.rebornbf.com/v1/manifest.json";
     const BASE_URL = "https://data.rebornbf.com";
 
-    const pageTitleEl = document.getElementById("pageTitle");
-    const loadBtn = document.getElementById("loadBtn");
-    const searchInput = document.getElementById("searchInput");
+    const titleScreen = document.getElementById("titleScreen");
+    const setupScreen = document.getElementById("setupScreen");
+    const appScreen = document.getElementById("appScreen");
+
+    const startBtn = document.getElementById("startBtn");
+    const summonerNameInput = document.getElementById("summonerNameInput");
+    const starterCards = Array.from(document.querySelectorAll(".starter-card"));
+    const createAccountBtn = document.getElementById("createAccountBtn");
+    const resetProfileBtn = document.getElementById("resetProfileBtn");
+
+    const hudName = document.getElementById("hudName");
+    const hudLevel = document.getElementById("hudLevel");
+    const leaderLabel = document.getElementById("leaderLabel");
+    const slot1Name = document.getElementById("slot1Name");
+
+    const homeView = document.getElementById("homeView");
+    const browserView = document.getElementById("browserView");
     const statusEl = document.getElementById("status");
-    const cardListEl = document.getElementById("cardList");
-    const bundleTabs = Array.from(document.querySelectorAll("#bundleTabs .chip"));
+    const searchInput = document.getElementById("searchInput");
+    const loadBtn = document.getElementById("loadBtn");
     const elementFiltersRow = document.getElementById("elementFilters");
     const elementChips = Array.from(document.querySelectorAll("#elementFilters .chip"));
+    const cardListEl = document.getElementById("cardList");
+    const navBtns = Array.from(document.querySelectorAll(".nav-btn"));
+    const modeTiles = Array.from(document.querySelectorAll(".mode-tile"));
 
+    let selectedStarter = { name: "Vargas", element: "fire" };
     let manifestData = null;
     const bundleCache = {};
     let currentKind = "units";
     let currentItems = [];
     let selectedElement = "ALL";
 
-    window.addEventListener("error", (e) => {
-      statusEl.textContent = "JS Error: " + e.message;
+    function showScreen(screenEl) {
+      [titleScreen, setupScreen, appScreen].forEach((s) => s.classList.remove("active"));
+      screenEl.classList.add("active");
+    }
+
+    function loadProfile() {
+      try {
+        return JSON.parse(localStorage.getItem(PROFILE_KEY));
+      } catch {
+        return null;
+      }
+    }
+
+    function applyProfile(profile) {
+      const starterName = profile.starter?.name || "Vargas";
+      hudName.textContent = profile.name || "Summoner";
+      hudLevel.textContent = `Lv. 1 · Leader: ${starterName}`;
+      leaderLabel.textContent = `Leader: ${starterName}`;
+      slot1Name.textContent = starterName;
+    }
+
+    startBtn.addEventListener("click", () => {
+      const existing = loadProfile();
+      if (existing && existing.name) {
+        applyProfile(existing);
+        showScreen(appScreen);
+      } else {
+        showScreen(setupScreen);
+      }
     });
+
+    starterCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        starterCards.forEach((c) => c.classList.remove("selected"));
+        card.classList.add("selected");
+        selectedStarter = { name: card.dataset.starter, element: card.dataset.el };
+      });
+    });
+
+    createAccountBtn.addEventListener("click", () => {
+      const name = summonerNameInput.value.trim() || "Summoner";
+      const profile = { name, starter: selectedStarter, createdAt: new Date().toISOString() };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      applyProfile(profile);
+      showScreen(appScreen);
+    });
+
+    resetProfileBtn.addEventListener("click", () => {
+      localStorage.removeItem(PROFILE_KEY);
+      showScreen(titleScreen);
+    });
+
+    function switchNav(target) {
+      navBtns.forEach((b) => b.classList.toggle("active", b.dataset.nav === target));
+      if (target === "home") {
+        homeView.style.display = "block";
+        browserView.style.display = "none";
+      } else {
+        homeView.style.display = "none";
+        browserView.style.display = "block";
+        loadBundle(target);
+      }
+    }
+
+    navBtns.forEach((b) => b.addEventListener("click", () => switchNav(b.dataset.nav)));
+    modeTiles.forEach((t) => t.addEventListener("click", () => switchNav(t.dataset.jump)));
 
     function normalizeRecords(raw, kind) {
       if (Array.isArray(raw)) return raw;
@@ -251,118 +632,57 @@
       return [];
     }
 
-    function getRecordName(item) {
-      return item.name || item.title || item.label || item.id || item._key || "Unnamed Entry";
-    }
-
-    function getRecordId(item) {
-      return item.id || item._key || "—";
-    }
-
-    function getRecordElement(item) {
-      return String(item.element || "").toLowerCase();
-    }
-
-    function getFormRangeText(unit) {
-      const forms = Array.isArray(unit.forms) ? unit.forms : [];
-      if (forms.length === 0) return "";
-      const rarities = forms.map((f) => f.rarity).filter((r) => r !== undefined);
-      if (rarities.length === 0) return `${forms.length} form(s)`;
-      const minR = Math.min(...rarities);
-      const maxR = Math.max(...rarities);
-      return minR === maxR ? `${maxR}★` : `${minR}★–${maxR}★`;
-    }
-
     function formatFormHTML(form) {
       const base = form.stats?.base || {};
       const max = form.stats?.max || {};
       const na = form.normalAttack;
       const bursts = form.bursts || {};
-
       let html = `<div class="form-box">`;
       html += `<div class="form-header">${form.name || "Form"} · ${form.rarity ?? "?"}★ (Max Lv. ${form.maxLevel ?? "?"}, ${form.sphereSlots ?? 0} Sphere)</div>`;
-
       if (form.stats) {
-        html += `
-          <table class="stat-table">
-            <thead>
-              <tr><th>Stat</th><th>HP</th><th>ATK</th><th>DEF</th><th>REC</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Base</td><td>${base.hp ?? "—"}</td><td>${base.atk ?? "—"}</td><td>${base.def ?? "—"}</td><td>${base.rec ?? "—"}</td></tr>
-              <tr><td>Max</td><td>${max.hp ?? "—"}</td><td>${max.atk ?? "—"}</td><td>${max.def ?? "—"}</td><td>${max.rec ?? "—"}</td></tr>
-            </tbody>
-          </table>`;
+        html += `<table class="stat-table"><thead><tr><th>Stat</th><th>HP</th><th>ATK</th><th>DEF</th><th>REC</th></tr></thead><tbody>`;
+        html += `<tr><td>Base</td><td>${base.hp ?? "—"}</td><td>${base.atk ?? "—"}</td><td>${base.def ?? "—"}</td><td>${base.rec ?? "—"}</td></tr>`;
+        html += `<tr><td>Max</td><td>${max.hp ?? "—"}</td><td>${max.atk ?? "—"}</td><td>${max.def ?? "—"}</td><td>${max.rec ?? "—"}</td></tr></tbody></table>`;
       }
-
       if (na) {
         const hits = Array.isArray(na.hitFrames) ? na.hitFrames.length : "?";
         html += `<div class="detail-row"><strong>Normal:</strong> ${hits} hits (${na.moveType || "?"}) · ${na.dropChecks ?? "?"} DC</div>`;
       }
-
       for (const [bKey, burst] of Object.entries(bursts)) {
         if (!burst) continue;
         const firstAtk = Array.isArray(burst.attacks) ? burst.attacks[0] : null;
         const bHits = firstAtk && Array.isArray(firstAtk.hitFrames) ? `${firstAtk.hitFrames.length} hits · ${firstAtk.dropChecks ?? "?"} DC` : "";
-        const effects = Array.isArray(burst.effects)
-          ? burst.effects.map((e) => `${e.id}${e.value !== undefined ? ` (${e.value})` : ""}`).join(", ")
-          : "";
-        html += `<div class="detail-row"><strong>${bKey.toUpperCase()}:</strong> ${burst.name || "—"} (Cost ${burst.cost ?? "?"})${bHits ? ` · ${bHits}` : ""}${effects ? `<br/>Effects: ${effects}` : ""}</div>`;
+        html += `<div class="detail-row"><strong>${bKey.toUpperCase()}:</strong> ${burst.name || "—"} (Cost ${burst.cost ?? "?"})${bHits ? ` · ${bHits}` : ""}</div>`;
       }
-
       html += `</div>`;
       return html;
-    }
-
-    function getCardMeta(item) {
-      if (currentKind === "units") {
-        return [getFormRangeText(item), getRecordId(item)].filter(Boolean).join(" · ");
-      }
-      const parts = [`ID: ${getRecordId(item)}`];
-      if (item.rarity !== undefined) parts.push(`${item.rarity}★`);
-      if (item.cost !== undefined) parts.push(`Cost ${item.cost}`);
-      return parts.join(" · ");
     }
 
     function renderRecords() {
       const q = searchInput.value.trim().toLowerCase();
       const supportsElement = currentKind === "units" || currentKind === "enemies";
-
       const filtered = currentItems.filter((item) => {
         if (supportsElement && selectedElement !== "ALL") {
-          if (getRecordElement(item) !== selectedElement) return false;
+          if (String(item.element || "").toLowerCase() !== selectedElement) return false;
         }
         if (!q) return true;
-        return (
-          String(getRecordName(item)).toLowerCase().includes(q) ||
-          String(getRecordId(item)).toLowerCase().includes(q)
-        );
+        return String(item.name || item.title || "").toLowerCase().includes(q) || String(item.id || item._key || "").toLowerCase().includes(q);
       });
 
-      const limit = 80;
-      const slice = filtered.slice(0, limit);
-
+      const slice = filtered.slice(0, 80);
       cardListEl.innerHTML = "";
-
-      if (slice.length === 0) {
-        cardListEl.innerHTML = `<div style="color:#94a3b8;font-size:14px;">No ${currentKind} matched your filter.</div>`;
-        statusEl.textContent = `0 matching ${currentKind} (${currentItems.length} total).`;
-        return;
-      }
+      statusEl.textContent = `Showing ${slice.length} of ${filtered.length} ${currentKind} (${currentItems.length} total).`;
 
       for (const item of slice) {
-        const el = getRecordElement(item);
+        const el = String(item.element || "").toLowerCase();
         const card = document.createElement("div");
         card.className = "data-card";
 
         const title = document.createElement("div");
         title.className = "card-title";
-
         const nameSpan = document.createElement("span");
-        nameSpan.textContent = getRecordName(item);
-
+        nameSpan.textContent = item.name || item.title || item.id || item._key || "Unnamed";
         title.appendChild(nameSpan);
-
         if (el) {
           const badge = document.createElement("span");
           badge.className = `badge ${el}`;
@@ -372,36 +692,18 @@
 
         const meta = document.createElement("div");
         meta.className = "card-meta";
-        meta.textContent = getCardMeta(item);
+        meta.textContent = `ID: ${item.id || item._key || "—"}`;
 
         const details = document.createElement("div");
         details.className = "card-details";
-
-        if (currentKind === "units") {
-          const forms = Array.isArray(item.forms) ? item.forms : [];
-          details.innerHTML = forms.length
-            ? forms.map(formatFormHTML).join("")
-            : `<div class="detail-row">No form details found.</div>`;
-        } else {
-          const summary = document.createElement("div");
-          summary.className = "detail-row";
-          const desc = item.description || item.desc || item.effect || "";
-          summary.textContent = desc || "Expand Raw JSON below to inspect all fields.";
-          details.appendChild(summary);
+        if (currentKind === "units" && Array.isArray(item.forms)) {
+          details.innerHTML = item.forms.map(formatFormHTML).join("");
         }
-
-        const btnRow = document.createElement("div");
-        btnRow.className = "btn-row";
 
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
         copyBtn.className = "copy-btn";
         copyBtn.textContent = "Copy JSON";
-
-        const toggleJsonBtn = document.createElement("button");
-        toggleJsonBtn.type = "button";
-        toggleJsonBtn.className = "copy-btn";
-        toggleJsonBtn.textContent = currentKind === "units" ? "Show Raw JSON" : "Hide/Show JSON";
 
         const pre = document.createElement("pre");
         pre.className = "raw-json";
@@ -416,40 +718,23 @@
             setTimeout(() => { copyBtn.textContent = "Copy JSON"; }, 1200);
           } catch {
             pre.classList.add("show");
-            copyBtn.textContent = "Long-press JSON below";
           }
         });
 
-        toggleJsonBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          pre.classList.toggle("show");
-        });
-
-        btnRow.appendChild(copyBtn);
-        btnRow.appendChild(toggleJsonBtn);
-        details.appendChild(btnRow);
+        details.appendChild(copyBtn);
         details.appendChild(pre);
-
         card.appendChild(title);
         card.appendChild(meta);
         card.appendChild(details);
-
-        card.addEventListener("click", () => {
-          card.classList.toggle("open");
-        });
-
+        card.addEventListener("click", () => card.classList.toggle("open"));
         cardListEl.appendChild(card);
       }
-
-      statusEl.textContent = `Showing ${slice.length} of ${filtered.length} matching ${currentKind} (${currentItems.length} total).`;
     }
 
-    async function loadBundle(kind = currentKind) {
+    async function loadBundle(kind) {
       currentKind = kind;
-      const label = kind.charAt(0).toUpperCase() + kind.slice(1);
-      pageTitleEl.textContent = `BF ${label} Browser`;
-      loadBtn.textContent = `Load ${label}`;
       elementFiltersRow.style.display = (kind === "units" || kind === "enemies") ? "flex" : "none";
+      loadBtn.textContent = "Reload";
 
       if (bundleCache[kind]) {
         currentItems = bundleCache[kind];
@@ -459,37 +744,23 @@
       }
 
       loadBtn.disabled = true;
-      statusEl.textContent = `Checking BFR manifest for ${kind}...`;
-
+      statusEl.textContent = `Loading ${kind}...`;
       try {
         if (!manifestData) {
-          const manifestRes = await fetch(MANIFEST_URL);
-          if (!manifestRes.ok) throw new Error(`Manifest HTTP ${manifestRes.status}`);
-          manifestData = await manifestRes.json();
+          const mRes = await fetch(MANIFEST_URL);
+          if (!mRes.ok) throw new Error(`Manifest HTTP ${mRes.status}`);
+          manifestData = await mRes.json();
         }
-
-        const bundleFile = Array.isArray(manifestData.files)
+        const file = Array.isArray(manifestData.files)
           ? manifestData.files.find((f) => f.kind === kind)
           : null;
-
-        const bundlePath = bundleFile?.path;
-        if (!bundlePath) {
-          throw new Error(`Could not find kind === '${kind}' in manifest.files`);
-        }
-
-        const bundleUrl = bundlePath.startsWith("http")
-          ? bundlePath
-          : `${BASE_URL}${bundlePath.startsWith("/") ? "" : "/"}${bundlePath}`;
-
-        statusEl.textContent = `Loading ${kind} bundle (${bundlePath})...`;
-
-        const dataRes = await fetch(bundleUrl);
-        if (!dataRes.ok) throw new Error(`${label} HTTP ${dataRes.status}`);
-        const rawData = await dataRes.json();
-
-        const normalized = normalizeRecords(rawData, kind);
-        bundleCache[kind] = normalized;
-        currentItems = normalized;
+        if (!file?.path) throw new Error(`Missing '${kind}' in manifest`);
+        const url = file.path.startsWith("http") ? file.path : `${BASE_URL}${file.path}`;
+        const dRes = await fetch(url);
+        if (!dRes.ok) throw new Error(`HTTP ${dRes.status}`);
+        const raw = await dRes.json();
+        bundleCache[kind] = normalizeRecords(raw, kind);
+        currentItems = bundleCache[kind];
         searchInput.disabled = false;
         renderRecords();
       } catch (err) {
@@ -498,14 +769,6 @@
         loadBtn.disabled = false;
       }
     }
-
-    bundleTabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        bundleTabs.forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        loadBundle(tab.dataset.kind);
-      });
-    });
 
     elementChips.forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -518,8 +781,6 @@
 
     loadBtn.addEventListener("click", () => loadBundle(currentKind));
     searchInput.addEventListener("input", renderRecords);
-
-    statusEl.textContent = "Ready! Tap Load Units or pick a category above.";
   </script>
 </body>
 </html>
