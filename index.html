@@ -25,7 +25,7 @@
     .controls {
       display: flex;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     input[type="search"] {
       flex: 1;
@@ -47,6 +47,29 @@
       cursor: pointer;
     }
     button:disabled { opacity: 0.5; }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
     .unit-list {
       display: flex;
       flex-direction: column;
@@ -66,6 +89,12 @@
       align-items: center;
       font-weight: 600;
       font-size: 15px;
+      gap: 8px;
+    }
+    .unit-id {
+      font-size: 12px;
+      color: #64748b;
+      font-weight: 400;
     }
     .unit-meta {
       font-size: 12px;
@@ -76,13 +105,24 @@
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid #334155;
+      display: none;
+    }
+    .unit-card.open .unit-details { display: block; }
+    .copy-btn {
+      background: #334155;
+      color: #f8fafc;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    pre.raw-json {
+      margin: 0;
       font-size: 12px;
       color: #e2e8f0;
       white-space: pre-wrap;
       word-break: break-word;
-      display: none;
     }
-    .unit-card.open .unit-details { display: block; }
     .credits {
       margin-top: 20px;
       font-size: 11px;
@@ -100,6 +140,16 @@
     <button id="loadBtn">Load Units</button>
   </div>
 
+  <div id="elementFilters" class="filters">
+    <button class="chip active" data-element="ALL">All</button>
+    <button class="chip" data-element="Fire">Fire</button>
+    <button class="chip" data-element="Water">Water</button>
+    <button class="chip" data-element="Earth">Earth</button>
+    <button class="chip" data-element="Thunder">Thunder</button>
+    <button class="chip" data-element="Light">Light</button>
+    <button class="chip" data-element="Dark">Dark</button>
+  </div>
+
   <div id="unitList" class="unit-list"></div>
 
   <div class="credits">
@@ -114,8 +164,15 @@
     const searchInput = document.getElementById("searchInput");
     const statusEl = document.getElementById("status");
     const unitListEl = document.getElementById("unitList");
+    const filterChips = Array.from(document.querySelectorAll(".chip"));
 
     let allUnits = [];
+    let selectedElement = "ALL";
+
+    const ELEMENT_MAP = {
+      0: "Fire", 1: "Water", 2: "Earth", 3: "Thunder", 4: "Light", 5: "Dark",
+      fire: "Fire", water: "Water", earth: "Earth", thunder: "Thunder", light: "Light", dark: "Dark"
+    };
 
     window.addEventListener("error", (e) => {
       statusEl.textContent = "JS Error: " + e.message;
@@ -141,24 +198,42 @@
       return unit.id || unit._key || "—";
     }
 
-    function getUnitMeta(unit) {
-      const parts = [];
-      if (unit.element) parts.push(unit.element);
-      if (unit.rarity) parts.push(`${unit.rarity}★`);
-      if (unit.cost !== undefined) parts.push(`Cost ${unit.cost}`);
-      if (parts.length === 0) parts.push(`ID: ${getUnitId(unit)}`);
-      return parts.join(" · ");
+    function getUnitElement(unit) {
+      const rawEl = unit.element ?? unit.elem ?? unit.elementId ?? unit.element_id;
+      if (rawEl === undefined || rawEl === null) return "";
+      const key = String(rawEl).toLowerCase();
+      return ELEMENT_MAP[key] || String(rawEl);
     }
 
-    function renderUnits(query = "") {
-      const q = query.trim().toLowerCase();
-      const filtered = q
-        ? allUnits.filter((u) => {
-            const name = String(getUnitName(u)).toLowerCase();
-            const id = String(getUnitId(u)).toLowerCase();
-            return name.includes(q) || id.includes(q);
-          })
-        : allUnits;
+    function getUnitRarity(unit) {
+      return unit.rarity ?? unit.stars ?? unit.star ?? "";
+    }
+
+    function getUnitMeta(unit) {
+      const parts = [];
+      const el = getUnitElement(unit);
+      const rarity = getUnitRarity(unit);
+      if (el) parts.push(el);
+      if (rarity !== "") parts.push(`${rarity}★`);
+      if (unit.cost !== undefined) parts.push(`Cost ${unit.cost}`);
+      return parts.join(" · ") || "Unit Data";
+    }
+
+    function renderUnits() {
+      const q = searchInput.value.trim().toLowerCase();
+
+      const filtered = allUnits.filter((u) => {
+        const el = getUnitElement(u).toLowerCase();
+        const matchesElement =
+          selectedElement === "ALL" || el === selectedElement.toLowerCase();
+
+        if (!matchesElement) return false;
+        if (!q) return true;
+
+        const name = String(getUnitName(u)).toLowerCase();
+        const id = String(getUnitId(u)).toLowerCase();
+        return name.includes(q) || id.includes(q);
+      });
 
       const limit = 80;
       const slice = filtered.slice(0, limit);
@@ -166,7 +241,8 @@
       unitListEl.innerHTML = "";
 
       if (slice.length === 0) {
-        unitListEl.innerHTML = `<div style="color:#94a3b8;font-size:14px;">No units matched "${query}".</div>`;
+        unitListEl.innerHTML = `<div style="color:#94a3b8;font-size:14px;">No units matched your filter.</div>`;
+        statusEl.textContent = `0 matching units (${allUnits.length} total).`;
         return;
       }
 
@@ -176,15 +252,46 @@
 
         const title = document.createElement("div");
         title.className = "unit-title";
-        title.textContent = getUnitName(unit);
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = getUnitName(unit);
+
+        const idSpan = document.createElement("span");
+        idSpan.className = "unit-id";
+        idSpan.textContent = `#${getUnitId(unit)}`;
+
+        title.appendChild(nameSpan);
+        title.appendChild(idSpan);
 
         const meta = document.createElement("div");
         meta.className = "unit-meta";
         meta.textContent = getUnitMeta(unit);
 
-        const details = document.createElement("pre");
+        const details = document.createElement("div");
         details.className = "unit-details";
-        details.textContent = JSON.stringify(unit, null, 2);
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "Copy Unit JSON";
+        copyBtn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          const text = JSON.stringify(unit, null, 2);
+          try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => { copyBtn.textContent = "Copy Unit JSON"; }, 1200);
+          } catch {
+            copyBtn.textContent = "Long-press JSON below to copy";
+          }
+        });
+
+        const pre = document.createElement("pre");
+        pre.className = "raw-json";
+        pre.textContent = JSON.stringify(unit, null, 2);
+
+        details.appendChild(copyBtn);
+        details.appendChild(pre);
 
         card.appendChild(title);
         card.appendChild(meta);
@@ -230,7 +337,7 @@
 
         allUnits = normalizeUnits(rawUnits);
         searchInput.disabled = false;
-        renderUnits(searchInput.value);
+        renderUnits();
       } catch (err) {
         statusEl.textContent = `Error: ${err.message}`;
       } finally {
@@ -238,8 +345,17 @@
       }
     }
 
+    filterChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        filterChips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        selectedElement = chip.dataset.element;
+        if (allUnits.length > 0) renderUnits();
+      });
+    });
+
     loadBtn.addEventListener("click", fetchManifestAndUnits);
-    searchInput.addEventListener("input", (e) => renderUnits(e.target.value));
+    searchInput.addEventListener("input", renderUnits);
 
     statusEl.textContent = "Ready! Tap Load Units to fetch BFR data.";
   </script>
