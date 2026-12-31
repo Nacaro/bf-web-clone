@@ -9,32 +9,89 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: #060911;
+      background: #05080f;
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      min-height: 100%;
+      height: 100%;
     }
     body {
       max-width: 520px;
       margin: 0 auto;
       min-height: 100vh;
-      background: linear-gradient(180deg, #101d3a 0%, #090e1a 45%, #050811 100%);
+      background: #080d18;
       border-left: 1px solid #1e293b;
       border-right: 1px solid #1e293b;
+      position: relative;
+      overflow-x: hidden;
     }
 
-    .screen { display: none; min-height: 100vh; flex-direction: column; }
+    /* Screens */
+    .screen {
+      display: none;
+      min-height: 100vh;
+      flex-direction: column;
+      position: relative;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
     .screen.active { display: flex; }
 
-    /* Title Screen */
+    /* Optional dark scrim so text stays readable over PNG backgrounds */
+    .bg-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6, 10, 20, 0.55) 0%, rgba(6, 10, 20, 0.72) 60%, rgba(5, 8, 15, 0.92) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .screen-inner {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── 1. TITLE SCREEN ───────────────────────────────────────── */
     #titleScreen {
+      background-image:
+        radial-gradient(circle at 50% 30%, rgba(250, 204, 21, 0.22), transparent 55%),
+        radial-gradient(circle at 50% 72%, rgba(56, 189, 248, 0.16), transparent 55%),
+        linear-gradient(180deg, #102042 0%, #090e1a 55%, #05080f 100%);
+    }
+    #titleScreen .screen-inner {
       justify-content: space-between;
       align-items: center;
-      padding: 76px 24px 44px;
+      padding: 68px 24px calc(36px + env(safe-area-inset-bottom));
       text-align: center;
-      background:
-        radial-gradient(circle at 50% 28%, rgba(251, 191, 36, 0.2), transparent 55%),
-        radial-gradient(circle at 50% 68%, rgba(56, 189, 248, 0.14), transparent 55%);
+    }
+    .asset-tag {
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      color: #64748b;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px dashed #334155;
+      border-radius: 999px;
+      padding: 3px 9px;
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+    .logo-slot {
+      width: 100%;
+      max-width: 340px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 24px auto 0;
+    }
+    .logo-slot img {
+      max-width: 100%;
+      max-height: 160px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.65));
     }
     .logo-sub {
       font-size: 11px;
@@ -45,44 +102,76 @@
       margin-bottom: 10px;
     }
     .logo-main {
-      font-size: 42px;
+      font-size: 44px;
       font-weight: 900;
-      line-height: 0.98;
+      line-height: 0.96;
+      letter-spacing: 1px;
       background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 18px rgba(245, 158, 11, 0.35));
+      filter: drop-shadow(0 5px 18px rgba(245, 158, 11, 0.35));
     }
-    .logo-tag { margin-top: 12px; font-size: 13px; color: #94a3b8; }
+    .logo-ver {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .tap-area {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
     .tap-start {
       background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
       color: #0f172a;
       border: 2px solid #fef9c3;
       border-radius: 999px;
-      padding: 14px 42px;
+      padding: 14px 44px;
       font-size: 16px;
       font-weight: 900;
       letter-spacing: 1.5px;
       cursor: pointer;
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.45);
       animation: pulse 1.8s infinite;
     }
     @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.04); }
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.04); opacity: 0.9; }
     }
     .title-foot { font-size: 11px; color: #64748b; }
 
-    /* Account Setup */
-    #setupScreen { justify-content: center; padding: 24px; }
+    /* ── 2. ACCOUNT / SUMMONER SETUP ───────────────────────────── */
+    #setupScreen {
+      background-image:
+        radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.14), transparent 55%),
+        linear-gradient(180deg, #0f1c36 0%, #070b14 100%);
+    }
+    #setupScreen .screen-inner {
+      justify-content: center;
+      padding: 24px;
+    }
     .panel {
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid #f59e0b77;
+      background: rgba(11, 17, 32, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.5);
       border-radius: 14px;
       padding: 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
     }
-    .panel h2 { margin: 0 0 6px; font-size: 20px; color: #fde68a; text-align: center; }
-    .panel p { margin: 0 0 16px; font-size: 13px; color: #94a3b8; text-align: center; line-height: 1.4; }
+    .panel h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: #fde68a;
+      text-align: center;
+    }
+    .panel p {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.4;
+    }
     .field-label {
       display: block;
       font-size: 11px;
@@ -97,7 +186,7 @@
       padding: 12px;
       border-radius: 8px;
       border: 1px solid #334155;
-      background: #080d18;
+      background: #060a14;
       color: #f8fafc;
       font-size: 15px;
       margin-bottom: 16px;
@@ -105,11 +194,11 @@
     .starter-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 18px;
     }
     .starter-card {
-      background: #080d18;
+      background: #060a14;
       border: 2px solid #334155;
       border-radius: 10px;
       padding: 10px;
@@ -119,9 +208,30 @@
     .starter-card.selected {
       border-color: #facc15;
       background: #172238;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+    }
+    .portrait-slot {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 6px;
+      border-radius: 10px;
+      border: 1px dashed #475569;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #64748b;
+      overflow: hidden;
+    }
+    .portrait-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     .starter-name { font-weight: 800; font-size: 14px; }
-    .starter-el { font-size: 11px; margin-top: 3px; text-transform: uppercase; font-weight: 700; }
+    .starter-el { font-size: 11px; margin-top: 2px; text-transform: uppercase; font-weight: 700; }
     .el-fire { color: #f87171; }
     .el-water { color: #38bdf8; }
     .el-earth { color: #4ade80; }
@@ -138,13 +248,15 @@
       cursor: pointer;
     }
 
-    /* Main Game Shell */
-    #appScreen { padding-bottom: 74px; }
+    /* ── 3. HOME SHELL (PLACEHOLDER) ───────────────────────────── */
+    #appScreen {
+      background-image: linear-gradient(180deg, #101e3c 0%, #090e1a 55%, #05080f 100%);
+    }
+    #appScreen .screen-inner {
+      padding-bottom: 74px;
+    }
     .top-hud {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(8, 12, 22, 0.96);
+      background: rgba(8, 12, 22, 0.94);
       border-bottom: 1px solid #334155;
       padding: 10px 12px;
       display: flex;
@@ -154,7 +266,7 @@
     }
     .hud-name { font-size: 14px; font-weight: 800; color: #fef08a; }
     .hud-sub { font-size: 11px; color: #94a3b8; }
-    .hud-res { display: flex; gap: 8px; font-size: 11px; font-weight: 700; }
+    .hud-res { display: flex; gap: 6px; font-size: 11px; font-weight: 700; }
     .res-pill {
       background: #1e293b;
       border: 1px solid #334155;
@@ -162,192 +274,38 @@
       padding: 4px 8px;
     }
 
-    .content { padding: 14px; flex: 1; }
-
-    /* Classic BF Home Layout */
-    .party-stage {
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      border: 1px solid #f59e0b66;
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .stage-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      font-size: 12px;
-      color: #fde68a;
-      font-weight: 700;
-    }
-    .squad-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-    }
-    .slot-box {
-      background: #080d18;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 8px 4px;
-      text-align: center;
-      min-height: 62px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .slot-box.leader { border-color: #facc15; }
-    .slot-tag { font-size: 9px; text-transform: uppercase; color: #fbbf24; font-weight: 800; }
-    .slot-unit { font-size: 11px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
-    .slot-empty { font-size: 10px; color: #475569; }
-
-    .mode-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .mode-tile {
-      background: linear-gradient(160deg, #1e293b 0%, #111827 100%);
-      border: 1px solid #334155;
+    .content { padding: 16px; flex: 1; }
+    .placeholder-box {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px dashed #f59e0b88;
       border-radius: 12px;
-      padding: 14px;
-      text-align: left;
-      color: #f8fafc;
-      cursor: pointer;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 14px;
     }
-    .mode-tile.featured {
-      border-color: #f59e0b88;
-      background: linear-gradient(160deg, #292524 0%, #0f172a 100%);
-    }
-    .mode-ico { font-size: 20px; margin-bottom: 4px; }
-    .mode-title { font-size: 14px; font-weight: 800; color: #fef08a; }
-    .mode-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .placeholder-box h3 { margin: 0 0 6px; color: #fde68a; font-size: 16px; }
+    .placeholder-box p { margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.45; }
 
+    .path-list {
+      background: rgba(6, 10, 20, 0.8);
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .path-list div { padding: 3px 0; font-family: ui-monospace, SFMono-Regular, monospace; }
     .reset-btn {
       background: transparent;
       border: 1px solid #334155;
       color: #94a3b8;
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       font-size: 12px;
       cursor: pointer;
       width: 100%;
     }
-
-    /* Data Browser */
-    #status { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
-    .controls { display: flex; gap: 8px; margin-bottom: 10px; }
-    input[type="search"] {
-      flex: 1;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 14px;
-    }
-    .load-btn {
-      background: #38bdf8;
-      color: #0f172a;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .filters {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 10px;
-    }
-    .chip {
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .chip.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
-    .card-list { display: flex; flex-direction: column; gap: 8px; }
-    .data-card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 12px;
-      cursor: pointer;
-    }
-    .card-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-      font-size: 14px;
-      gap: 8px;
-    }
-    .badge {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #334155;
-    }
-    .badge.fire { background: #991b1b; color: #fecaca; }
-    .badge.water { background: #075985; color: #bae6fd; }
-    .badge.earth { background: #166534; color: #bbf7d0; }
-    .badge.thunder { background: #854d0e; color: #fef08a; }
-    .badge.light { background: #713f12; color: #fef9c3; }
-    .badge.dark { background: #581c87; color: #e9d5ff; }
-    .card-meta { font-size: 12px; color: #94a3b8; margin-top: 3px; }
-    .card-details {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #334155;
-      display: none;
-    }
-    .data-card.open .card-details { display: block; }
-    .form-box {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      padding: 10px;
-      margin-bottom: 8px;
-    }
-    .form-header { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e2e8f0; }
-    .stat-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 6px; }
-    .stat-table th, .stat-table td { padding: 3px 5px; text-align: center; border-bottom: 1px solid #1e293b; }
-    .stat-table th { color: #94a3b8; }
-    .detail-row { font-size: 12px; color: #cbd5e1; margin: 3px 0; }
-    .copy-btn {
-      background: #334155;
-      color: #f8fafc;
-      border: none;
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    pre.raw-json {
-      margin: 8px 0 0;
-      padding: 8px;
-      background: #020617;
-      border-radius: 6px;
-      font-size: 11px;
-      color: #cbd5e1;
-      white-space: pre-wrap;
-      word-break: break-word;
-      display: none;
-    }
-    pre.raw-json.show { display: block; }
 
     /* Bottom Nav */
     .bottom-nav {
@@ -358,7 +316,7 @@
       width: 100%;
       max-width: 520px;
       background: rgba(8, 12, 22, 0.98);
-      border-top: 1px solid #f59e0b55;
+      border-top: 1px solid rgba(245, 158, 11, 0.45);
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
@@ -383,179 +341,206 @@
 </head>
 <body>
 
-  <!-- 1. TITLE SCREEN -->
+  <!-- 1. TITLE / INTRO SCREEN -->
   <section id="titleScreen" class="screen active">
-    <div>
-      <div class="logo-sub">Grand Gaia Chronicle</div>
-      <div class="logo-main">BRAVE<br/>FRONTIER</div>
-      <div class="logo-tag">Web Prototype · Data via RebornBF</div>
-    </div>
-    <button id="startBtn" class="tap-start">TAP TO START</button>
-    <div class="title-foot">Fan Prototype · Brave Frontier © Alim/gumi</div>
-  </section>
-
-  <!-- 2. ONE-TIME ACCOUNT SETUP -->
-  <section id="setupScreen" class="screen">
-    <div class="panel">
-      <h2>Create Summoner</h2>
-      <p>Set up your Summoner profile once. It saves locally on this device.</p>
-
-      <label class="field-label" for="summonerNameInput">Summoner Name</label>
-      <input id="summonerNameInput" class="text-input" type="text" maxlength="16" placeholder="e.g. Kira" />
-
-      <label class="field-label">Select Starter Unit</label>
-      <div class="starter-grid">
-        <div class="starter-card selected" data-starter="Vargas" data-el="fire">
-          <div class="starter-name">Vargas</div>
-          <div class="starter-el el-fire">Fire</div>
-        </div>
-        <div class="starter-card" data-starter="Selena" data-el="water">
-          <div class="starter-name">Selena</div>
-          <div class="starter-el el-water">Water</div>
-        </div>
-        <div class="starter-card" data-starter="Lance" data-el="earth">
-          <div class="starter-name">Lance</div>
-          <div class="starter-el el-earth">Earth</div>
-        </div>
-        <div class="starter-card" data-starter="Eze" data-el="thunder">
-          <div class="starter-name">Eze</div>
-          <div class="starter-el el-thunder">Thunder</div>
-        </div>
-      </div>
-
-      <button id="createAccountBtn" class="primary-btn">Save & Enter Grand Gaia</button>
-    </div>
-  </section>
-
-  <!-- 3. MAIN GAME SHELL -->
-  <section id="appScreen" class="screen">
-    <header class="top-hud">
+    <div class="bg-scrim"></div>
+    <div class="screen-inner">
       <div>
-        <div class="hud-name" id="hudName">Summoner</div>
-        <div class="hud-sub" id="hudLevel">Lv. 1 · Leader: Vargas</div>
+        <div class="asset-tag">BG slot: assets/backgrounds/title.png</div>
+        <div id="logoSlot" class="logo-slot">
+          <div class="logo-sub">Grand Gaia Chronicle</div>
+          <div class="logo-main">BRAVE<br/>FRONTIER</div>
+          <div class="logo-ver">Intro Build · v0.1</div>
+        </div>
       </div>
-      <div class="hud-res">
-        <div class="res-pill">⚡ 30/30</div>
-        <div class="res-pill">💎 5</div>
-      </div>
-    </header>
 
-    <main class="content">
-      <!-- HOME VIEW -->
-      <div id="homeView">
-        <div class="party-stage">
-          <div class="stage-top">
-            <span>SQUAD 1</span>
-            <span id="leaderLabel">Leader: Vargas</span>
+      <div class="tap-area">
+        <button id="startBtn" class="tap-start">TAP TO START</button>
+        <div id="saveHint" class="title-foot">No saved profile yet — will open Create Summoner</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ONE-TIME ACCOUNT / SUMMONER SETUP -->
+  <section id="setupScreen" class="screen">
+    <div class="bg-scrim"></div>
+    <div class="screen-inner">
+      <div class="panel">
+        <div style="text-align:center;">
+          <div class="asset-tag">BG slot: assets/backgrounds/setup.png</div>
+        </div>
+        <h2>Create Summoner</h2>
+        <p>First-time setup only. Saved locally in this browser so you won't repeat it next time.</p>
+
+        <label class="field-label" for="summonerNameInput">Summoner Name</label>
+        <input id="summonerNameInput" class="text-input" type="text" maxlength="16" placeholder="Enter Summoner Name" />
+
+        <label class="field-label">Select Starter Unit (PNG Slots Ready)</label>
+        <div class="starter-grid">
+          <div class="starter-card selected" data-starter="vargas" data-name="Vargas" data-el="fire">
+            <div class="portrait-slot" data-portrait="vargas">PNG</div>
+            <div class="starter-name">Vargas</div>
+            <div class="starter-el el-fire">Fire</div>
           </div>
-          <div class="squad-row">
-            <div class="slot-box leader">
-              <div class="slot-tag">Lead</div>
-              <div class="slot-unit" id="slot1Name">Vargas</div>
-            </div>
-            <div class="slot-box"><div class="slot-empty">Slot 2</div></div>
-            <div class="slot-box"><div class="slot-empty">Slot 3</div></div>
-            <div class="slot-box"><div class="slot-empty">Slot 4</div></div>
-            <div class="slot-box"><div class="slot-empty">Slot 5</div></div>
+          <div class="starter-card" data-starter="selena" data-name="Selena" data-el="water">
+            <div class="portrait-slot" data-portrait="selena">PNG</div>
+            <div class="starter-name">Selena</div>
+            <div class="starter-el el-water">Water</div>
+          </div>
+          <div class="starter-card" data-starter="lance" data-name="Lance" data-el="earth">
+            <div class="portrait-slot" data-portrait="lance">PNG</div>
+            <div class="starter-name">Lance</div>
+            <div class="starter-el el-earth">Earth</div>
+          </div>
+          <div class="starter-card" data-starter="eze" data-name="Eze" data-el="thunder">
+            <div class="portrait-slot" data-portrait="eze">PNG</div>
+            <div class="starter-name">Eze</div>
+            <div class="starter-el el-thunder">Thunder</div>
           </div>
         </div>
 
-        <div class="mode-grid">
-          <button class="mode-tile featured" data-jump="missions">
-            <div class="mode-ico">🗺️</div>
-            <div class="mode-title">Quest</div>
-            <div class="mode-desc">Explore regions & missions</div>
-          </button>
-          <button class="mode-tile" data-jump="units">
-            <div class="mode-ico">⚔️</div>
-            <div class="mode-title">Units</div>
-            <div class="mode-desc">Stats, hits & Brave Bursts</div>
-          </button>
-          <button class="mode-tile" data-jump="spheres">
-            <div class="mode-ico">🔮</div>
-            <div class="mode-title">Spheres</div>
-            <div class="mode-desc">Inspect sphere data</div>
-          </button>
-          <button class="mode-tile" data-jump="items">
-            <div class="mode-ico">🧪</div>
-            <div class="mode-title">Items</div>
-            <div class="mode-desc">Browse item records</div>
-          </button>
+        <button id="createAccountBtn" class="primary-btn">Save & Enter Grand Gaia</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. HOME SHELL (PLACEHOLDER) -->
+  <section id="appScreen" class="screen">
+    <div class="bg-scrim"></div>
+    <div class="screen-inner">
+      <header class="top-hud">
+        <div>
+          <div class="hud-name" id="hudName">Summoner</div>
+          <div class="hud-sub" id="hudLevel">Lv. 1 · Starter: Vargas</div>
+        </div>
+        <div class="hud-res">
+          <div class="res-pill">⚡ 30/30</div>
+          <div class="res-pill">💎 5</div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="placeholder-box">
+          <div class="asset-tag">BG slot: assets/backgrounds/home.png</div>
+          <h3 id="tabTitle">Home Screen</h3>
+          <p id="tabDesc">Intro flow complete! Every screen and PNG slot is ready for the next build step.</p>
         </div>
 
-        <button id="resetProfileBtn" class="reset-btn">Reset Summoner Profile</button>
-      </div>
+        <div class="path-list">
+          <strong style="color:#fde68a; display:block; margin-bottom:4px;">Ready Asset Slots:</strong>
+          <div>• assets/ui/logo.png</div>
+          <div>• assets/backgrounds/title.png</div>
+          <div>• assets/backgrounds/setup.png</div>
+          <div>• assets/backgrounds/home.png</div>
+          <div>• assets/units/portraits/vargas.png</div>
+          <div>• assets/units/portraits/selena.png</div>
+          <div>• assets/units/portraits/lance.png</div>
+          <div>• assets/units/portraits/eze.png</div>
+        </div>
 
-      <!-- DATA BROWSER VIEW -->
-      <div id="browserView" style="display:none;">
-        <div id="status">Tap Load to fetch data.</div>
-        <div class="controls">
-          <input id="searchInput" type="search" placeholder="Search name or ID..." disabled />
-          <button id="loadBtn" class="load-btn">Load</button>
-        </div>
-        <div id="elementFilters" class="filters">
-          <button class="chip active" data-element="ALL">All</button>
-          <button class="chip" data-element="fire">Fire</button>
-          <button class="chip" data-element="water">Water</button>
-          <button class="chip" data-element="earth">Earth</button>
-          <button class="chip" data-element="thunder">Thunder</button>
-          <button class="chip" data-element="light">Light</button>
-          <button class="chip" data-element="dark">Dark</button>
-        </div>
-        <div id="cardList" class="card-list"></div>
-      </div>
-    </main>
+        <button id="resetProfileBtn" class="reset-btn">Reset Profile (Replay Intro Setup)</button>
+      </main>
+    </div>
 
     <nav class="bottom-nav">
-      <button class="nav-btn active" data-nav="home"><span class="ico">🏠</span>Home</button>
-      <button class="nav-btn" data-nav="units"><span class="ico">⚔️</span>Units</button>
-      <button class="nav-btn" data-nav="spheres"><span class="ico">🔮</span>Spheres</button>
-      <button class="nav-btn" data-nav="items"><span class="ico">🧪</span>Items</button>
-      <button class="nav-btn" data-nav="missions"><span class="ico">🗺️</span>Quests</button>
+      <button class="nav-btn active" data-tab="home"><span class="ico">🏠</span>Home</button>
+      <button class="nav-btn" data-tab="units"><span class="ico">⚔️</span>Units</button>
+      <button class="nav-btn" data-tab="town"><span class="ico">🏰</span>Town</button>
+      <button class="nav-btn" data-tab="quests"><span class="ico">🗺️</span>Quests</button>
+      <button class="nav-btn" data-tab="summon"><span class="ico">✨</span>Summon</button>
     </nav>
   </section>
 
   <script>
+    /* ── 1. CONFIG & PLACEHOLDER ASSET MAP ─────────────────────── */
     const PROFILE_KEY = "bf_web_profile_v1";
     const MANIFEST_URL = "https://data.rebornbf.com/v1/manifest.json";
-    const BASE_URL = "https://data.rebornbf.com";
 
+    const ASSETS = {
+      ui: {
+        logo: "assets/ui/logo.png"
+      },
+      backgrounds: {
+        title: "assets/backgrounds/title.png",
+        setup: "assets/backgrounds/setup.png",
+        home: "assets/backgrounds/home.png"
+      },
+      portraits: {
+        vargas: "assets/units/portraits/vargas.png",
+        selena: "assets/units/portraits/selena.png",
+        lance: "assets/units/portraits/lance.png",
+        eze: "assets/units/portraits/eze.png"
+      }
+    };
+
+    /* ── 2. FUTURE DATA SLOTS (EMPTY UNTIL WE WIRE EACH TAB) ───── */
+    const GAME_DATA = {
+      manifestUrl: MANIFEST_URL,
+      units: null,
+      items: null,
+      spheres: null,
+      enemies: null,
+      missions: null
+    };
+
+    /* ── 3. ELEMENT REFERENCES ─────────────────────────────────── */
     const titleScreen = document.getElementById("titleScreen");
     const setupScreen = document.getElementById("setupScreen");
     const appScreen = document.getElementById("appScreen");
-
     const startBtn = document.getElementById("startBtn");
+    const saveHint = document.getElementById("saveHint");
     const summonerNameInput = document.getElementById("summonerNameInput");
     const starterCards = Array.from(document.querySelectorAll(".starter-card"));
     const createAccountBtn = document.getElementById("createAccountBtn");
     const resetProfileBtn = document.getElementById("resetProfileBtn");
-
     const hudName = document.getElementById("hudName");
     const hudLevel = document.getElementById("hudLevel");
-    const leaderLabel = document.getElementById("leaderLabel");
-    const slot1Name = document.getElementById("slot1Name");
-
-    const homeView = document.getElementById("homeView");
-    const browserView = document.getElementById("browserView");
-    const statusEl = document.getElementById("status");
-    const searchInput = document.getElementById("searchInput");
-    const loadBtn = document.getElementById("loadBtn");
-    const elementFiltersRow = document.getElementById("elementFilters");
-    const elementChips = Array.from(document.querySelectorAll("#elementFilters .chip"));
-    const cardListEl = document.getElementById("cardList");
+    const tabTitle = document.getElementById("tabTitle");
+    const tabDesc = document.getElementById("tabDesc");
     const navBtns = Array.from(document.querySelectorAll(".nav-btn"));
-    const modeTiles = Array.from(document.querySelectorAll(".mode-tile"));
 
-    let selectedStarter = { name: "Vargas", element: "fire" };
-    let manifestData = null;
-    const bundleCache = {};
-    let currentKind = "units";
-    let currentItems = [];
-    let selectedElement = "ALL";
+    let selectedStarter = { id: "vargas", name: "Vargas", element: "fire" };
 
-    function showScreen(screenEl) {
+    /* ── 4. SAFE IMAGE LOADER (KEEPS FALLBACK IF PNG MISSING) ──── */
+    function tryLoadBg(screenEl, url) {
+      if (!url) return;
+      const img = new Image();
+      img.onload = () => {
+        screenEl.style.backgroundImage = `url("${url}")`;
+      };
+      img.src = url;
+    }
+
+    function tryLoadLogo() {
+      const slot = document.getElementById("logoSlot");
+      const img = new Image();
+      img.alt = "Brave Frontier";
+      img.onload = () => {
+        slot.innerHTML = "";
+        slot.appendChild(img);
+      };
+      img.src = ASSETS.ui.logo;
+    }
+
+    function tryLoadPortraits() {
+      document.querySelectorAll(".portrait-slot[data-portrait]").forEach((slot) => {
+        const key = slot.dataset.portrait;
+        const url = ASSETS.portraits[key];
+        if (!url) return;
+        const img = new Image();
+        img.alt = key;
+        img.onload = () => {
+          slot.innerHTML = "";
+          slot.appendChild(img);
+        };
+        img.src = url;
+      });
+    }
+
+    /* ── 5. PROFILE STORAGE & SCREEN FLOW ──────────────────────── */
+    function showScreen(el) {
       [titleScreen, setupScreen, appScreen].forEach((s) => s.classList.remove("active"));
-      screenEl.classList.add("active");
+      el.classList.add("active");
     }
 
     function loadProfile() {
@@ -567,16 +552,20 @@
     }
 
     function applyProfile(profile) {
-      const starterName = profile.starter?.name || "Vargas";
       hudName.textContent = profile.name || "Summoner";
-      hudLevel.textContent = `Lv. 1 · Leader: ${starterName}`;
-      leaderLabel.textContent = `Leader: ${starterName}`;
-      slot1Name.textContent = starterName;
+      hudLevel.textContent = `Lv. 1 · Starter: ${profile.starter?.name || "Vargas"}`;
+    }
+
+    function updateSaveHint() {
+      const existing = loadProfile();
+      saveHint.textContent = existing?.name
+        ? `Saved profile found (${existing.name}) — skips straight to Home`
+        : "No saved profile yet — will open Create Summoner";
     }
 
     startBtn.addEventListener("click", () => {
       const existing = loadProfile();
-      if (existing && existing.name) {
+      if (existing?.name) {
         applyProfile(existing);
         showScreen(appScreen);
       } else {
@@ -588,199 +577,61 @@
       card.addEventListener("click", () => {
         starterCards.forEach((c) => c.classList.remove("selected"));
         card.classList.add("selected");
-        selectedStarter = { name: card.dataset.starter, element: card.dataset.el };
+        selectedStarter = {
+          id: card.dataset.starter,
+          name: card.dataset.name,
+          element: card.dataset.el
+        };
       });
     });
 
     createAccountBtn.addEventListener("click", () => {
       const name = summonerNameInput.value.trim() || "Summoner";
-      const profile = { name, starter: selectedStarter, createdAt: new Date().toISOString() };
+      const profile = {
+        name,
+        starter: selectedStarter,
+        createdAt: new Date().toISOString()
+      };
       localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
       applyProfile(profile);
+      updateSaveHint();
       showScreen(appScreen);
     });
 
     resetProfileBtn.addEventListener("click", () => {
       localStorage.removeItem(PROFILE_KEY);
+      summonerNameInput.value = "";
+      updateSaveHint();
       showScreen(titleScreen);
     });
 
-    function switchNav(target) {
-      navBtns.forEach((b) => b.classList.toggle("active", b.dataset.nav === target));
-      if (target === "home") {
-        homeView.style.display = "block";
-        browserView.style.display = "none";
-      } else {
-        homeView.style.display = "none";
-        browserView.style.display = "block";
-        loadBundle(target);
-      }
-    }
+    /* ── 6. BOTTOM NAV PLACEHOLDER TABS ────────────────────────── */
+    const TAB_COPY = {
+      home: ["Home Screen", "Intro flow complete! Every screen and PNG slot is ready for the next build step."],
+      units: ["Units (Placeholder)", "Ready to connect GAME_DATA.units and unit portrait/sprite PNG slots."],
+      town: ["Town / Items / Spheres (Placeholder)", "Ready to connect GAME_DATA.items and GAME_DATA.spheres."],
+      quests: ["Quests / Vortex (Placeholder)", "Ready to connect GAME_DATA.missions and GAME_DATA.enemies."],
+      summon: ["Summon Gate (Placeholder)", "Ready for the Rare Summon animation and gem pull logic."]
+    };
 
-    navBtns.forEach((b) => b.addEventListener("click", () => switchNav(b.dataset.nav)));
-    modeTiles.forEach((t) => t.addEventListener("click", () => switchNav(t.dataset.jump)));
-
-    function normalizeRecords(raw, kind) {
-      if (Array.isArray(raw)) return raw;
-      if (raw && Array.isArray(raw[kind])) return raw[kind];
-      if (raw && typeof raw === "object") {
-        return Object.entries(raw).map(([key, value]) => ({
-          _key: key,
-          ...(typeof value === "object" && value !== null ? value : { value })
-        }));
-      }
-      return [];
-    }
-
-    function formatFormHTML(form) {
-      const base = form.stats?.base || {};
-      const max = form.stats?.max || {};
-      const na = form.normalAttack;
-      const bursts = form.bursts || {};
-      let html = `<div class="form-box">`;
-      html += `<div class="form-header">${form.name || "Form"} · ${form.rarity ?? "?"}★ (Max Lv. ${form.maxLevel ?? "?"}, ${form.sphereSlots ?? 0} Sphere)</div>`;
-      if (form.stats) {
-        html += `<table class="stat-table"><thead><tr><th>Stat</th><th>HP</th><th>ATK</th><th>DEF</th><th>REC</th></tr></thead><tbody>`;
-        html += `<tr><td>Base</td><td>${base.hp ?? "—"}</td><td>${base.atk ?? "—"}</td><td>${base.def ?? "—"}</td><td>${base.rec ?? "—"}</td></tr>`;
-        html += `<tr><td>Max</td><td>${max.hp ?? "—"}</td><td>${max.atk ?? "—"}</td><td>${max.def ?? "—"}</td><td>${max.rec ?? "—"}</td></tr></tbody></table>`;
-      }
-      if (na) {
-        const hits = Array.isArray(na.hitFrames) ? na.hitFrames.length : "?";
-        html += `<div class="detail-row"><strong>Normal:</strong> ${hits} hits (${na.moveType || "?"}) · ${na.dropChecks ?? "?"} DC</div>`;
-      }
-      for (const [bKey, burst] of Object.entries(bursts)) {
-        if (!burst) continue;
-        const firstAtk = Array.isArray(burst.attacks) ? burst.attacks[0] : null;
-        const bHits = firstAtk && Array.isArray(firstAtk.hitFrames) ? `${firstAtk.hitFrames.length} hits · ${firstAtk.dropChecks ?? "?"} DC` : "";
-        html += `<div class="detail-row"><strong>${bKey.toUpperCase()}:</strong> ${burst.name || "—"} (Cost ${burst.cost ?? "?"})${bHits ? ` · ${bHits}` : ""}</div>`;
-      }
-      html += `</div>`;
-      return html;
-    }
-
-    function renderRecords() {
-      const q = searchInput.value.trim().toLowerCase();
-      const supportsElement = currentKind === "units" || currentKind === "enemies";
-      const filtered = currentItems.filter((item) => {
-        if (supportsElement && selectedElement !== "ALL") {
-          if (String(item.element || "").toLowerCase() !== selectedElement) return false;
-        }
-        if (!q) return true;
-        return String(item.name || item.title || "").toLowerCase().includes(q) || String(item.id || item._key || "").toLowerCase().includes(q);
-      });
-
-      const slice = filtered.slice(0, 80);
-      cardListEl.innerHTML = "";
-      statusEl.textContent = `Showing ${slice.length} of ${filtered.length} ${currentKind} (${currentItems.length} total).`;
-
-      for (const item of slice) {
-        const el = String(item.element || "").toLowerCase();
-        const card = document.createElement("div");
-        card.className = "data-card";
-
-        const title = document.createElement("div");
-        title.className = "card-title";
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = item.name || item.title || item.id || item._key || "Unnamed";
-        title.appendChild(nameSpan);
-        if (el) {
-          const badge = document.createElement("span");
-          badge.className = `badge ${el}`;
-          badge.textContent = el;
-          title.appendChild(badge);
-        }
-
-        const meta = document.createElement("div");
-        meta.className = "card-meta";
-        meta.textContent = `ID: ${item.id || item._key || "—"}`;
-
-        const details = document.createElement("div");
-        details.className = "card-details";
-        if (currentKind === "units" && Array.isArray(item.forms)) {
-          details.innerHTML = item.forms.map(formatFormHTML).join("");
-        }
-
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "copy-btn";
-        copyBtn.textContent = "Copy JSON";
-
-        const pre = document.createElement("pre");
-        pre.className = "raw-json";
-        if (currentKind !== "units") pre.classList.add("show");
-        pre.textContent = JSON.stringify(item, null, 2);
-
-        copyBtn.addEventListener("click", async (ev) => {
-          ev.stopPropagation();
-          try {
-            await navigator.clipboard.writeText(JSON.stringify(item, null, 2));
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => { copyBtn.textContent = "Copy JSON"; }, 1200);
-          } catch {
-            pre.classList.add("show");
-          }
-        });
-
-        details.appendChild(copyBtn);
-        details.appendChild(pre);
-        card.appendChild(title);
-        card.appendChild(meta);
-        card.appendChild(details);
-        card.addEventListener("click", () => card.classList.toggle("open"));
-        cardListEl.appendChild(card);
-      }
-    }
-
-    async function loadBundle(kind) {
-      currentKind = kind;
-      elementFiltersRow.style.display = (kind === "units" || kind === "enemies") ? "flex" : "none";
-      loadBtn.textContent = "Reload";
-
-      if (bundleCache[kind]) {
-        currentItems = bundleCache[kind];
-        searchInput.disabled = false;
-        renderRecords();
-        return;
-      }
-
-      loadBtn.disabled = true;
-      statusEl.textContent = `Loading ${kind}...`;
-      try {
-        if (!manifestData) {
-          const mRes = await fetch(MANIFEST_URL);
-          if (!mRes.ok) throw new Error(`Manifest HTTP ${mRes.status}`);
-          manifestData = await mRes.json();
-        }
-        const file = Array.isArray(manifestData.files)
-          ? manifestData.files.find((f) => f.kind === kind)
-          : null;
-        if (!file?.path) throw new Error(`Missing '${kind}' in manifest`);
-        const url = file.path.startsWith("http") ? file.path : `${BASE_URL}${file.path}`;
-        const dRes = await fetch(url);
-        if (!dRes.ok) throw new Error(`HTTP ${dRes.status}`);
-        const raw = await dRes.json();
-        bundleCache[kind] = normalizeRecords(raw, kind);
-        currentItems = bundleCache[kind];
-        searchInput.disabled = false;
-        renderRecords();
-      } catch (err) {
-        statusEl.textContent = `Error: ${err.message}`;
-      } finally {
-        loadBtn.disabled = false;
-      }
-    }
-
-    elementChips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        elementChips.forEach((c) => c.classList.remove("active"));
-        chip.classList.add("active");
-        selectedElement = chip.dataset.element;
-        if (currentItems.length > 0) renderRecords();
+    navBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        navBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const key = btn.dataset.tab;
+        const [title, desc] = TAB_COPY[key] || TAB_COPY.home;
+        tabTitle.textContent = title;
+        tabDesc.textContent = desc;
       });
     });
 
-    loadBtn.addEventListener("click", () => loadBundle(currentKind));
-    searchInput.addEventListener("input", renderRecords);
+    /* ── 7. BOOT ───────────────────────────────────────────────── */
+    tryLoadBg(titleScreen, ASSETS.backgrounds.title);
+    tryLoadBg(setupScreen, ASSETS.backgrounds.setup);
+    tryLoadBg(appScreen, ASSETS.backgrounds.home);
+    tryLoadLogo();
+    tryLoadPortraits();
+    updateSaveHint();
   </script>
 </body>
 </html>
