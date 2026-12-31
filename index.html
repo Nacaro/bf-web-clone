@@ -200,35 +200,6 @@
       statusEl.textContent = `Showing ${slice.length} of ${filtered.length} matching units (${allUnits.length} total).`;
     }
 
-    // Recursively search JSON for any string value or key mentioning "units"
-    function findUnitsPath(obj) {
-      if (!obj || typeof obj !== "object") return null;
-
-      if (Array.isArray(obj)) {
-        for (const item of obj) {
-          const found = findUnitsPath(item);
-          if (found) return found;
-        }
-        return null;
-      }
-
-      for (const [key, val] of Object.entries(obj)) {
-        if (key.toLowerCase().includes("unit") && typeof val === "string") {
-          return val;
-        }
-        if (key.toLowerCase().includes("unit") && val && typeof val === "object" && typeof val.path === "string") {
-          return val.path;
-        }
-      }
-
-      for (const val of Object.values(obj)) {
-        const found = findUnitsPath(val);
-        if (found) return found;
-      }
-
-      return null;
-    }
-
     async function fetchManifestAndUnits() {
       loadBtn.disabled = true;
       statusEl.textContent = "Checking BFR manifest...";
@@ -238,12 +209,13 @@
         if (!manifestRes.ok) throw new Error(`Manifest HTTP ${manifestRes.status}`);
         const manifest = await manifestRes.json();
 
-        const unitsPath = findUnitsPath(manifest);
+        const unitsFile = Array.isArray(manifest.files)
+          ? manifest.files.find((f) => f.kind === "units")
+          : null;
+
+        const unitsPath = unitsFile?.path;
         if (!unitsPath) {
-          throw new Error(
-            "Could not auto-detect units path. Manifest preview:\n" +
-            JSON.stringify(manifest, null, 2).slice(0, 1200)
-          );
+          throw new Error("Could not find kind === 'units' in manifest.files");
         }
 
         const unitsUrl = unitsPath.startsWith("http")
