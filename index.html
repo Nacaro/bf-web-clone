@@ -19,6 +19,8 @@
       color: #94a3b8;
       margin-bottom: 12px;
       line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .controls {
       display: flex;
@@ -115,7 +117,6 @@
 
     let allUnits = [];
 
-    // Show any unexpected JS errors directly on the page
     window.addEventListener("error", (e) => {
       statusEl.textContent = "JS Error: " + e.message;
     });
@@ -199,6 +200,35 @@
       statusEl.textContent = `Showing ${slice.length} of ${filtered.length} matching units (${allUnits.length} total).`;
     }
 
+    // Recursively search JSON for any string value or key mentioning "units"
+    function findUnitsPath(obj) {
+      if (!obj || typeof obj !== "object") return null;
+
+      if (Array.isArray(obj)) {
+        for (const item of obj) {
+          const found = findUnitsPath(item);
+          if (found) return found;
+        }
+        return null;
+      }
+
+      for (const [key, val] of Object.entries(obj)) {
+        if (key.toLowerCase().includes("unit") && typeof val === "string") {
+          return val;
+        }
+        if (key.toLowerCase().includes("unit") && val && typeof val === "object" && typeof val.path === "string") {
+          return val.path;
+        }
+      }
+
+      for (const val of Object.values(obj)) {
+        const found = findUnitsPath(val);
+        if (found) return found;
+      }
+
+      return null;
+    }
+
     async function fetchManifestAndUnits() {
       loadBtn.disabled = true;
       statusEl.textContent = "Checking BFR manifest...";
@@ -208,16 +238,12 @@
         if (!manifestRes.ok) throw new Error(`Manifest HTTP ${manifestRes.status}`);
         const manifest = await manifestRes.json();
 
-        const unitsBundle =
-          manifest.bundles?.units ||
-          manifest.units ||
-          Object.values(manifest.bundles || {}).find((b) =>
-            String(b?.path || b).includes("units")
-          );
-
-        const unitsPath = typeof unitsBundle === "string" ? unitsBundle : unitsBundle?.path;
+        const unitsPath = findUnitsPath(manifest);
         if (!unitsPath) {
-          throw new Error("Could not find 'units' bundle path in manifest.json");
+          throw new Error(
+            "Could not auto-detect units path. Manifest preview:\n" +
+            JSON.stringify(manifest, null, 2).slice(0, 1200)
+          );
         }
 
         const unitsUrl = unitsPath.startsWith("http")
