@@ -18,6 +18,7 @@
       font-size: 13px;
       color: #94a3b8;
       margin-bottom: 12px;
+      line-height: 1.4;
     }
     .controls {
       display: flex;
@@ -90,7 +91,7 @@
 </head>
 <body>
   <h2>BF Unit Browser</h2>
-  <div id="status">Tap "Load Units" to fetch the latest BFR data bundle.</div>
+  <div id="status">Initializing...</div>
 
   <div class="controls">
     <input id="searchInput" type="search" placeholder="Search unit name or ID..." disabled />
@@ -103,6 +104,146 @@
     Data via Brave Frontier: Reborn (rebornbf.com) · Brave Frontier © Alim/gumi
   </div>
 
-  <script src="script.js"></script>
+  <script>
+    const MANIFEST_URL = "https://data.rebornbf.com/v1/manifest.json";
+    const BASE_URL = "https://data.rebornbf.com";
+
+    const loadBtn = document.getElementById("loadBtn");
+    const searchInput = document.getElementById("searchInput");
+    const statusEl = document.getElementById("status");
+    const unitListEl = document.getElementById("unitList");
+
+    let allUnits = [];
+
+    // Show any unexpected JS errors directly on the page
+    window.addEventListener("error", (e) => {
+      statusEl.textContent = "JS Error: " + e.message;
+    });
+
+    function normalizeUnits(raw) {
+      if (Array.isArray(raw)) return raw;
+      if (raw && Array.isArray(raw.units)) return raw.units;
+      if (raw && typeof raw === "object") {
+        return Object.entries(raw).map(([key, value]) => ({
+          _key: key,
+          ...(typeof value === "object" && value !== null ? value : { value })
+        }));
+      }
+      return [];
+    }
+
+    function getUnitName(unit) {
+      return unit.name || unit.title || unit.label || unit.id || unit._key || "Unnamed Unit";
+    }
+
+    function getUnitId(unit) {
+      return unit.id || unit._key || "—";
+    }
+
+    function getUnitMeta(unit) {
+      const parts = [];
+      if (unit.element) parts.push(unit.element);
+      if (unit.rarity) parts.push(`${unit.rarity}★`);
+      if (unit.cost !== undefined) parts.push(`Cost ${unit.cost}`);
+      if (parts.length === 0) parts.push(`ID: ${getUnitId(unit)}`);
+      return parts.join(" · ");
+    }
+
+    function renderUnits(query = "") {
+      const q = query.trim().toLowerCase();
+      const filtered = q
+        ? allUnits.filter((u) => {
+            const name = String(getUnitName(u)).toLowerCase();
+            const id = String(getUnitId(u)).toLowerCase();
+            return name.includes(q) || id.includes(q);
+          })
+        : allUnits;
+
+      const limit = 80;
+      const slice = filtered.slice(0, limit);
+
+      unitListEl.innerHTML = "";
+
+      if (slice.length === 0) {
+        unitListEl.innerHTML = `<div style="color:#94a3b8;font-size:14px;">No units matched "${query}".</div>`;
+        return;
+      }
+
+      for (const unit of slice) {
+        const card = document.createElement("div");
+        card.className = "unit-card";
+
+        const title = document.createElement("div");
+        title.className = "unit-title";
+        title.textContent = getUnitName(unit);
+
+        const meta = document.createElement("div");
+        meta.className = "unit-meta";
+        meta.textContent = getUnitMeta(unit);
+
+        const details = document.createElement("pre");
+        details.className = "unit-details";
+        details.textContent = JSON.stringify(unit, null, 2);
+
+        card.appendChild(title);
+        card.appendChild(meta);
+        card.appendChild(details);
+
+        card.addEventListener("click", () => {
+          card.classList.toggle("open");
+        });
+
+        unitListEl.appendChild(card);
+      }
+
+      statusEl.textContent = `Showing ${slice.length} of ${filtered.length} matching units (${allUnits.length} total).`;
+    }
+
+    async function fetchManifestAndUnits() {
+      loadBtn.disabled = true;
+      statusEl.textContent = "Checking BFR manifest...";
+
+      try {
+        const manifestRes = await fetch(MANIFEST_URL);
+        if (!manifestRes.ok) throw new Error(`Manifest HTTP ${manifestRes.status}`);
+        const manifest = await manifestRes.json();
+
+        const unitsBundle =
+          manifest.bundles?.units ||
+          manifest.units ||
+          Object.values(manifest.bundles || {}).find((b) =>
+            String(b?.path || b).includes("units")
+          );
+
+        const unitsPath = typeof unitsBundle === "string" ? unitsBundle : unitsBundle?.path;
+        if (!unitsPath) {
+          throw new Error("Could not find 'units' bundle path in manifest.json");
+        }
+
+        const unitsUrl = unitsPath.startsWith("http")
+          ? unitsPath
+          : `${BASE_URL}${unitsPath.startsWith("/") ? "" : "/"}${unitsPath}`;
+
+        statusEl.textContent = `Loading units bundle (${unitsPath})...`;
+
+        const unitsRes = await fetch(unitsUrl);
+        if (!unitsRes.ok) throw new Error(`Units HTTP ${unitsRes.status}`);
+        const rawUnits = await unitsRes.json();
+
+        allUnits = normalizeUnits(rawUnits);
+        searchInput.disabled = false;
+        renderUnits(searchInput.value);
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        loadBtn.disabled = false;
+      }
+    }
+
+    loadBtn.addEventListener("click", fetchManifestAndUnits);
+    searchInput.addEventListener("input", (e) => renderUnits(e.target.value));
+
+    statusEl.textContent = "Ready! Tap Load Units to fetch BFR data.";
+  </script>
 </body>
 </html>
