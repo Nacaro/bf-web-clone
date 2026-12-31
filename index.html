@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BF Web Prototype — Unit Browser</title>
+  <title>BF Web Prototype — Data Browser</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -52,7 +52,7 @@
       gap: 6px;
       overflow-x: auto;
       padding-bottom: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .chip {
       background: #1e293b;
@@ -70,20 +70,20 @@
       color: #0f172a;
       border-color: #38bdf8;
     }
-    .unit-list {
+    .card-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .unit-card {
+    .data-card {
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 8px;
       padding: 12px;
       cursor: pointer;
     }
-    .unit-card:active { background: #26354d; }
-    .unit-title {
+    .data-card:active { background: #26354d; }
+    .card-title {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -106,18 +106,18 @@
     .badge.thunder { background: #854d0e; color: #fef08a; }
     .badge.light { background: #713f12; color: #fef9c3; }
     .badge.dark { background: #581c87; color: #e9d5ff; }
-    .unit-meta {
+    .card-meta {
       font-size: 12px;
       color: #94a3b8;
       margin-top: 4px;
     }
-    .unit-details {
+    .card-details {
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid #334155;
       display: none;
     }
-    .unit-card.open .unit-details { display: block; }
+    .data-card.open .card-details { display: block; }
     .form-box {
       background: #0f172a;
       border: 1px solid #334155;
@@ -184,12 +184,20 @@
   </style>
 </head>
 <body>
-  <h2>BF Unit Browser</h2>
+  <h2 id="pageTitle">BF Data Browser</h2>
   <div id="status">Initializing...</div>
 
+  <div id="bundleTabs" class="filters">
+    <button class="chip active" data-kind="units">Units</button>
+    <button class="chip" data-kind="items">Items</button>
+    <button class="chip" data-kind="spheres">Spheres</button>
+    <button class="chip" data-kind="enemies">Enemies</button>
+    <button class="chip" data-kind="missions">Missions</button>
+  </div>
+
   <div class="controls">
-    <input id="searchInput" type="search" placeholder="Search unit name or ID..." disabled />
-    <button id="loadBtn">Load Units</button>
+    <input id="searchInput" type="search" placeholder="Search name or ID..." disabled />
+    <button id="loadBtn">Load Data</button>
   </div>
 
   <div id="elementFilters" class="filters">
@@ -202,7 +210,7 @@
     <button class="chip" data-element="dark">Dark</button>
   </div>
 
-  <div id="unitList" class="unit-list"></div>
+  <div id="cardList" class="card-list"></div>
 
   <div class="credits">
     Data via Brave Frontier: Reborn (rebornbf.com) · Brave Frontier © Alim/gumi
@@ -212,22 +220,28 @@
     const MANIFEST_URL = "https://data.rebornbf.com/v1/manifest.json";
     const BASE_URL = "https://data.rebornbf.com";
 
+    const pageTitleEl = document.getElementById("pageTitle");
     const loadBtn = document.getElementById("loadBtn");
     const searchInput = document.getElementById("searchInput");
     const statusEl = document.getElementById("status");
-    const unitListEl = document.getElementById("unitList");
-    const filterChips = Array.from(document.querySelectorAll(".chip"));
+    const cardListEl = document.getElementById("cardList");
+    const bundleTabs = Array.from(document.querySelectorAll("#bundleTabs .chip"));
+    const elementFiltersRow = document.getElementById("elementFilters");
+    const elementChips = Array.from(document.querySelectorAll("#elementFilters .chip"));
 
-    let allUnits = [];
+    let manifestData = null;
+    const bundleCache = {};
+    let currentKind = "units";
+    let currentItems = [];
     let selectedElement = "ALL";
 
     window.addEventListener("error", (e) => {
       statusEl.textContent = "JS Error: " + e.message;
     });
 
-    function normalizeUnits(raw) {
+    function normalizeRecords(raw, kind) {
       if (Array.isArray(raw)) return raw;
-      if (raw && Array.isArray(raw.units)) return raw.units;
+      if (raw && Array.isArray(raw[kind])) return raw[kind];
       if (raw && typeof raw === "object") {
         return Object.entries(raw).map(([key, value]) => ({
           _key: key,
@@ -237,8 +251,16 @@
       return [];
     }
 
-    function getUnitElement(unit) {
-      return String(unit.element || "").toLowerCase();
+    function getRecordName(item) {
+      return item.name || item.title || item.label || item.id || item._key || "Unnamed Entry";
+    }
+
+    function getRecordId(item) {
+      return item.id || item._key || "—";
+    }
+
+    function getRecordElement(item) {
+      return String(item.element || "").toLowerCase();
     }
 
     function getFormRangeText(unit) {
@@ -292,57 +314,81 @@
       return html;
     }
 
-    function renderUnits() {
-      const q = searchInput.value.trim().toLowerCase();
+    function getCardMeta(item) {
+      if (currentKind === "units") {
+        return [getFormRangeText(item), getRecordId(item)].filter(Boolean).join(" · ");
+      }
+      const parts = [`ID: ${getRecordId(item)}`];
+      if (item.rarity !== undefined) parts.push(`${item.rarity}★`);
+      if (item.cost !== undefined) parts.push(`Cost ${item.cost}`);
+      return parts.join(" · ");
+    }
 
-      const filtered = allUnits.filter((u) => {
-        const el = getUnitElement(u);
-        if (selectedElement !== "ALL" && el !== selectedElement) return false;
+    function renderRecords() {
+      const q = searchInput.value.trim().toLowerCase();
+      const supportsElement = currentKind === "units" || currentKind === "enemies";
+
+      const filtered = currentItems.filter((item) => {
+        if (supportsElement && selectedElement !== "ALL") {
+          if (getRecordElement(item) !== selectedElement) return false;
+        }
         if (!q) return true;
-        return String(u.name || "").toLowerCase().includes(q) || String(u.id || u._key || "").toLowerCase().includes(q);
+        return (
+          String(getRecordName(item)).toLowerCase().includes(q) ||
+          String(getRecordId(item)).toLowerCase().includes(q)
+        );
       });
 
       const limit = 80;
       const slice = filtered.slice(0, limit);
 
-      unitListEl.innerHTML = "";
+      cardListEl.innerHTML = "";
 
       if (slice.length === 0) {
-        unitListEl.innerHTML = `<div style="color:#94a3b8;font-size:14px;">No units matched your filter.</div>`;
-        statusEl.textContent = `0 matching units (${allUnits.length} total).`;
+        cardListEl.innerHTML = `<div style="color:#94a3b8;font-size:14px;">No ${currentKind} matched your filter.</div>`;
+        statusEl.textContent = `0 matching ${currentKind} (${currentItems.length} total).`;
         return;
       }
 
-      for (const unit of slice) {
-        const el = getUnitElement(unit);
+      for (const item of slice) {
+        const el = getRecordElement(item);
         const card = document.createElement("div");
-        card.className = "unit-card";
+        card.className = "data-card";
 
         const title = document.createElement("div");
-        title.className = "unit-title";
+        title.className = "card-title";
 
         const nameSpan = document.createElement("span");
-        nameSpan.textContent = unit.name || unit.id || "Unnamed Unit";
-
-        const badge = document.createElement("span");
-        badge.className = `badge ${el}`;
-        badge.textContent = el || "unknown";
+        nameSpan.textContent = getRecordName(item);
 
         title.appendChild(nameSpan);
-        title.appendChild(badge);
+
+        if (el) {
+          const badge = document.createElement("span");
+          badge.className = `badge ${el}`;
+          badge.textContent = el;
+          title.appendChild(badge);
+        }
 
         const meta = document.createElement("div");
-        meta.className = "unit-meta";
-        const range = getFormRangeText(unit);
-        meta.textContent = [range, unit.id].filter(Boolean).join(" · ");
+        meta.className = "card-meta";
+        meta.textContent = getCardMeta(item);
 
         const details = document.createElement("div");
-        details.className = "unit-details";
+        details.className = "card-details";
 
-        const forms = Array.isArray(unit.forms) ? unit.forms : [];
-        details.innerHTML = forms.length
-          ? forms.map(formatFormHTML).join("")
-          : `<div class="detail-row">No form details found.</div>`;
+        if (currentKind === "units") {
+          const forms = Array.isArray(item.forms) ? item.forms : [];
+          details.innerHTML = forms.length
+            ? forms.map(formatFormHTML).join("")
+            : `<div class="detail-row">No form details found.</div>`;
+        } else {
+          const summary = document.createElement("div");
+          summary.className = "detail-row";
+          const desc = item.description || item.desc || item.effect || "";
+          summary.textContent = desc || "Expand Raw JSON below to inspect all fields.";
+          details.appendChild(summary);
+        }
 
         const btnRow = document.createElement("div");
         btnRow.className = "btn-row";
@@ -350,34 +396,33 @@
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
         copyBtn.className = "copy-btn";
-        copyBtn.textContent = "Copy Unit JSON";
+        copyBtn.textContent = "Copy JSON";
 
         const toggleJsonBtn = document.createElement("button");
         toggleJsonBtn.type = "button";
         toggleJsonBtn.className = "copy-btn";
-        toggleJsonBtn.textContent = "Show Raw JSON";
+        toggleJsonBtn.textContent = currentKind === "units" ? "Show Raw JSON" : "Hide/Show JSON";
 
         const pre = document.createElement("pre");
         pre.className = "raw-json";
-        pre.textContent = JSON.stringify(unit, null, 2);
+        if (currentKind !== "units") pre.classList.add("show");
+        pre.textContent = JSON.stringify(item, null, 2);
 
         copyBtn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
           try {
-            await navigator.clipboard.writeText(JSON.stringify(unit, null, 2));
+            await navigator.clipboard.writeText(JSON.stringify(item, null, 2));
             copyBtn.textContent = "Copied!";
-            setTimeout(() => { copyBtn.textContent = "Copy Unit JSON"; }, 1200);
+            setTimeout(() => { copyBtn.textContent = "Copy JSON"; }, 1200);
           } catch {
             pre.classList.add("show");
-            toggleJsonBtn.textContent = "Hide Raw JSON";
             copyBtn.textContent = "Long-press JSON below";
           }
         });
 
         toggleJsonBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
-          const showing = pre.classList.toggle("show");
-          toggleJsonBtn.textContent = showing ? "Hide Raw JSON" : "Show Raw JSON";
+          pre.classList.toggle("show");
         });
 
         btnRow.appendChild(copyBtn);
@@ -393,43 +438,60 @@
           card.classList.toggle("open");
         });
 
-        unitListEl.appendChild(card);
+        cardListEl.appendChild(card);
       }
 
-      statusEl.textContent = `Showing ${slice.length} of ${filtered.length} matching units (${allUnits.length} total).`;
+      statusEl.textContent = `Showing ${slice.length} of ${filtered.length} matching ${currentKind} (${currentItems.length} total).`;
     }
 
-    async function fetchManifestAndUnits() {
+    async function loadBundle(kind = currentKind) {
+      currentKind = kind;
+      const label = kind.charAt(0).toUpperCase() + kind.slice(1);
+      pageTitleEl.textContent = `BF ${label} Browser`;
+      loadBtn.textContent = `Load ${label}`;
+      elementFiltersRow.style.display = (kind === "units" || kind === "enemies") ? "flex" : "none";
+
+      if (bundleCache[kind]) {
+        currentItems = bundleCache[kind];
+        searchInput.disabled = false;
+        renderRecords();
+        return;
+      }
+
       loadBtn.disabled = true;
-      statusEl.textContent = "Checking BFR manifest...";
+      statusEl.textContent = `Checking BFR manifest for ${kind}...`;
 
       try {
-        const manifestRes = await fetch(MANIFEST_URL);
-        if (!manifestRes.ok) throw new Error(`Manifest HTTP ${manifestRes.status}`);
-        const manifest = await manifestRes.json();
-
-        const unitsFile = Array.isArray(manifest.files)
-          ? manifest.files.find((f) => f.kind === "units")
-          : null;
-
-        const unitsPath = unitsFile?.path;
-        if (!unitsPath) {
-          throw new Error("Could not find kind === 'units' in manifest.files");
+        if (!manifestData) {
+          const manifestRes = await fetch(MANIFEST_URL);
+          if (!manifestRes.ok) throw new Error(`Manifest HTTP ${manifestRes.status}`);
+          manifestData = await manifestRes.json();
         }
 
-        const unitsUrl = unitsPath.startsWith("http")
-          ? unitsPath
-          : `${BASE_URL}${unitsPath.startsWith("/") ? "" : "/"}${unitsPath}`;
+        const bundleFile = Array.isArray(manifestData.files)
+          ? manifestData.files.find((f) => f.kind === kind)
+          : null;
 
-        statusEl.textContent = `Loading units bundle (${unitsPath})...`;
+        const bundlePath = bundleFile?.path;
+        if (!bundlePath) {
+          throw new Error(`Could not find kind === '${kind}' in manifest.files`);
+        }
 
-        const unitsRes = await fetch(unitsUrl);
-        if (!unitsRes.ok) throw new Error(`Units HTTP ${unitsRes.status}`);
-        const rawUnits = await unitsRes.json();
+        const bundleUrl = bundlePath.startsWith("http")
+          ? bundlePath
+          : `${BASE_URL}${bundlePath.startsWith("/") ? "" : "/"}${bundlePath}`;
 
-        allUnits = normalizeUnits(rawUnits);
+        statusEl.textContent = `Loading ${kind} bundle (${bundlePath})...`;
+
+        const dataRes = await fetch(bundleUrl);
+        if (!dataRes.ok) throw new Error(`${label} HTTP ${dataRes.status}`);
+        const rawData = await dataRes.json();
+
+        const normalized = normalizeRecords(rawData, kind);
+        bundleCache[kind] = normalized;
+        currentItems = normalized;
         searchInput.disabled = false;
-        renderUnits();
+        renderRecords();
       } catch (err) {
         statusEl.textContent = `Error: ${err.message}`;
       } finally {
@@ -437,19 +499,27 @@
       }
     }
 
-    filterChips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        filterChips.forEach((c) => c.classList.remove("active"));
-        chip.classList.add("active");
-        selectedElement = chip.dataset.element;
-        if (allUnits.length > 0) renderUnits();
+    bundleTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        bundleTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        loadBundle(tab.dataset.kind);
       });
     });
 
-    loadBtn.addEventListener("click", fetchManifestAndUnits);
-    searchInput.addEventListener("input", renderUnits);
+    elementChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        elementChips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        selectedElement = chip.dataset.element;
+        if (currentItems.length > 0) renderRecords();
+      });
+    });
 
-    statusEl.textContent = "Ready! Tap Load Units to fetch BFR data.";
+    loadBtn.addEventListener("click", () => loadBundle(currentKind));
+    searchInput.addEventListener("input", renderRecords);
+
+    statusEl.textContent = "Ready! Tap Load Units or pick a category above.";
   </script>
 </body>
 </html>
