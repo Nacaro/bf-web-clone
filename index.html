@@ -91,11 +91,21 @@
       font-size: 15px;
       gap: 8px;
     }
-    .unit-id {
-      font-size: 12px;
-      color: #64748b;
-      font-weight: 400;
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #334155;
+      color: #f8fafc;
     }
+    .badge.fire { background: #991b1b; color: #fecaca; }
+    .badge.water { background: #075985; color: #bae6fd; }
+    .badge.earth { background: #166534; color: #bbf7d0; }
+    .badge.thunder { background: #854d0e; color: #fef08a; }
+    .badge.light { background: #713f12; color: #fef9c3; }
+    .badge.dark { background: #581c87; color: #e9d5ff; }
     .unit-meta {
       font-size: 12px;
       color: #94a3b8;
@@ -108,21 +118,63 @@
       display: none;
     }
     .unit-card.open .unit-details { display: block; }
+    .form-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .form-header {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+    .stat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .stat-table th, .stat-table td {
+      padding: 4px 6px;
+      text-align: center;
+      border-bottom: 1px solid #1e293b;
+    }
+    .stat-table th { color: #94a3b8; font-weight: 600; }
+    .stat-table td:first-child, .stat-table th:first-child { text-align: left; }
+    .detail-row {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin: 4px 0;
+      line-height: 1.4;
+    }
+    .detail-row strong { color: #f8fafc; }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
     .copy-btn {
       background: #334155;
       color: #f8fafc;
       padding: 6px 10px;
       font-size: 12px;
       border-radius: 6px;
-      margin-bottom: 8px;
     }
     pre.raw-json {
-      margin: 0;
-      font-size: 12px;
-      color: #e2e8f0;
+      margin: 8px 0 0 0;
+      padding: 8px;
+      background: #020617;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #cbd5e1;
       white-space: pre-wrap;
       word-break: break-word;
+      display: none;
     }
+    pre.raw-json.show { display: block; }
     .credits {
       margin-top: 20px;
       font-size: 11px;
@@ -142,12 +194,12 @@
 
   <div id="elementFilters" class="filters">
     <button class="chip active" data-element="ALL">All</button>
-    <button class="chip" data-element="Fire">Fire</button>
-    <button class="chip" data-element="Water">Water</button>
-    <button class="chip" data-element="Earth">Earth</button>
-    <button class="chip" data-element="Thunder">Thunder</button>
-    <button class="chip" data-element="Light">Light</button>
-    <button class="chip" data-element="Dark">Dark</button>
+    <button class="chip" data-element="fire">Fire</button>
+    <button class="chip" data-element="water">Water</button>
+    <button class="chip" data-element="earth">Earth</button>
+    <button class="chip" data-element="thunder">Thunder</button>
+    <button class="chip" data-element="light">Light</button>
+    <button class="chip" data-element="dark">Dark</button>
   </div>
 
   <div id="unitList" class="unit-list"></div>
@@ -169,11 +221,6 @@
     let allUnits = [];
     let selectedElement = "ALL";
 
-    const ELEMENT_MAP = {
-      0: "Fire", 1: "Water", 2: "Earth", 3: "Thunder", 4: "Light", 5: "Dark",
-      fire: "Fire", water: "Water", earth: "Earth", thunder: "Thunder", light: "Light", dark: "Dark"
-    };
-
     window.addEventListener("error", (e) => {
       statusEl.textContent = "JS Error: " + e.message;
     });
@@ -190,49 +237,69 @@
       return [];
     }
 
-    function getUnitName(unit) {
-      return unit.name || unit.title || unit.label || unit.id || unit._key || "Unnamed Unit";
-    }
-
-    function getUnitId(unit) {
-      return unit.id || unit._key || "—";
-    }
-
     function getUnitElement(unit) {
-      const rawEl = unit.element ?? unit.elem ?? unit.elementId ?? unit.element_id;
-      if (rawEl === undefined || rawEl === null) return "";
-      const key = String(rawEl).toLowerCase();
-      return ELEMENT_MAP[key] || String(rawEl);
+      return String(unit.element || "").toLowerCase();
     }
 
-    function getUnitRarity(unit) {
-      return unit.rarity ?? unit.stars ?? unit.star ?? "";
+    function getFormRangeText(unit) {
+      const forms = Array.isArray(unit.forms) ? unit.forms : [];
+      if (forms.length === 0) return "";
+      const rarities = forms.map((f) => f.rarity).filter((r) => r !== undefined);
+      if (rarities.length === 0) return `${forms.length} form(s)`;
+      const minR = Math.min(...rarities);
+      const maxR = Math.max(...rarities);
+      return minR === maxR ? `${maxR}★` : `${minR}★–${maxR}★`;
     }
 
-    function getUnitMeta(unit) {
-      const parts = [];
-      const el = getUnitElement(unit);
-      const rarity = getUnitRarity(unit);
-      if (el) parts.push(el);
-      if (rarity !== "") parts.push(`${rarity}★`);
-      if (unit.cost !== undefined) parts.push(`Cost ${unit.cost}`);
-      return parts.join(" · ") || "Unit Data";
+    function formatFormHTML(form) {
+      const base = form.stats?.base || {};
+      const max = form.stats?.max || {};
+      const na = form.normalAttack;
+      const bursts = form.bursts || {};
+
+      let html = `<div class="form-box">`;
+      html += `<div class="form-header">${form.name || "Form"} · ${form.rarity ?? "?"}★ (Max Lv. ${form.maxLevel ?? "?"}, ${form.sphereSlots ?? 0} Sphere)</div>`;
+
+      if (form.stats) {
+        html += `
+          <table class="stat-table">
+            <thead>
+              <tr><th>Stat</th><th>HP</th><th>ATK</th><th>DEF</th><th>REC</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Base</td><td>${base.hp ?? "—"}</td><td>${base.atk ?? "—"}</td><td>${base.def ?? "—"}</td><td>${base.rec ?? "—"}</td></tr>
+              <tr><td>Max</td><td>${max.hp ?? "—"}</td><td>${max.atk ?? "—"}</td><td>${max.def ?? "—"}</td><td>${max.rec ?? "—"}</td></tr>
+            </tbody>
+          </table>`;
+      }
+
+      if (na) {
+        const hits = Array.isArray(na.hitFrames) ? na.hitFrames.length : "?";
+        html += `<div class="detail-row"><strong>Normal:</strong> ${hits} hits (${na.moveType || "?"}) · ${na.dropChecks ?? "?"} DC</div>`;
+      }
+
+      for (const [bKey, burst] of Object.entries(bursts)) {
+        if (!burst) continue;
+        const firstAtk = Array.isArray(burst.attacks) ? burst.attacks[0] : null;
+        const bHits = firstAtk && Array.isArray(firstAtk.hitFrames) ? `${firstAtk.hitFrames.length} hits · ${firstAtk.dropChecks ?? "?"} DC` : "";
+        const effects = Array.isArray(burst.effects)
+          ? burst.effects.map((e) => `${e.id}${e.value !== undefined ? ` (${e.value})` : ""}`).join(", ")
+          : "";
+        html += `<div class="detail-row"><strong>${bKey.toUpperCase()}:</strong> ${burst.name || "—"} (Cost ${burst.cost ?? "?"})${bHits ? ` · ${bHits}` : ""}${effects ? `<br/>Effects: ${effects}` : ""}</div>`;
+      }
+
+      html += `</div>`;
+      return html;
     }
 
     function renderUnits() {
       const q = searchInput.value.trim().toLowerCase();
 
       const filtered = allUnits.filter((u) => {
-        const el = getUnitElement(u).toLowerCase();
-        const matchesElement =
-          selectedElement === "ALL" || el === selectedElement.toLowerCase();
-
-        if (!matchesElement) return false;
+        const el = getUnitElement(u);
+        if (selectedElement !== "ALL" && el !== selectedElement) return false;
         if (!q) return true;
-
-        const name = String(getUnitName(u)).toLowerCase();
-        const id = String(getUnitId(u)).toLowerCase();
-        return name.includes(q) || id.includes(q);
+        return String(u.name || "").toLowerCase().includes(q) || String(u.id || u._key || "").toLowerCase().includes(q);
       });
 
       const limit = 80;
@@ -247,6 +314,7 @@
       }
 
       for (const unit of slice) {
+        const el = getUnitElement(unit);
         const card = document.createElement("div");
         card.className = "unit-card";
 
@@ -254,43 +322,67 @@
         title.className = "unit-title";
 
         const nameSpan = document.createElement("span");
-        nameSpan.textContent = getUnitName(unit);
+        nameSpan.textContent = unit.name || unit.id || "Unnamed Unit";
 
-        const idSpan = document.createElement("span");
-        idSpan.className = "unit-id";
-        idSpan.textContent = `#${getUnitId(unit)}`;
+        const badge = document.createElement("span");
+        badge.className = `badge ${el}`;
+        badge.textContent = el || "unknown";
 
         title.appendChild(nameSpan);
-        title.appendChild(idSpan);
+        title.appendChild(badge);
 
         const meta = document.createElement("div");
         meta.className = "unit-meta";
-        meta.textContent = getUnitMeta(unit);
+        const range = getFormRangeText(unit);
+        meta.textContent = [range, unit.id].filter(Boolean).join(" · ");
 
         const details = document.createElement("div");
         details.className = "unit-details";
+
+        const forms = Array.isArray(unit.forms) ? unit.forms : [];
+        details.innerHTML = forms.length
+          ? forms.map(formatFormHTML).join("")
+          : `<div class="detail-row">No form details found.</div>`;
+
+        const btnRow = document.createElement("div");
+        btnRow.className = "btn-row";
 
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
         copyBtn.className = "copy-btn";
         copyBtn.textContent = "Copy Unit JSON";
-        copyBtn.addEventListener("click", async (ev) => {
-          ev.stopPropagation();
-          const text = JSON.stringify(unit, null, 2);
-          try {
-            await navigator.clipboard.writeText(text);
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => { copyBtn.textContent = "Copy Unit JSON"; }, 1200);
-          } catch {
-            copyBtn.textContent = "Long-press JSON below to copy";
-          }
-        });
+
+        const toggleJsonBtn = document.createElement("button");
+        toggleJsonBtn.type = "button";
+        toggleJsonBtn.className = "copy-btn";
+        toggleJsonBtn.textContent = "Show Raw JSON";
 
         const pre = document.createElement("pre");
         pre.className = "raw-json";
         pre.textContent = JSON.stringify(unit, null, 2);
 
-        details.appendChild(copyBtn);
+        copyBtn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(JSON.stringify(unit, null, 2));
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => { copyBtn.textContent = "Copy Unit JSON"; }, 1200);
+          } catch {
+            pre.classList.add("show");
+            toggleJsonBtn.textContent = "Hide Raw JSON";
+            copyBtn.textContent = "Long-press JSON below";
+          }
+        });
+
+        toggleJsonBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const showing = pre.classList.toggle("show");
+          toggleJsonBtn.textContent = showing ? "Hide Raw JSON" : "Show Raw JSON";
+        });
+
+        btnRow.appendChild(copyBtn);
+        btnRow.appendChild(toggleJsonBtn);
+        details.appendChild(btnRow);
         details.appendChild(pre);
 
         card.appendChild(title);
